@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, ValidationError
 from streamlit.components.v1 import declare_component
 
 ROOT = Path(__file__).resolve().parent
+#DEFAULT_MODEL = "gemini-4-hydrogen"  - currently on hold due to not working well with the API, gets "503 error"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 BACKUP_MODEL = "gemini-3.1-flash-lite"
 TRANSIENT_STATUS_CODES = {500, 502, 503, 504}
@@ -20,22 +21,56 @@ MAX_SUGGESTIONS = 5
 
 Allergen = Literal["peanuts", "dairy", "tree_nuts", "gluten", "eggs", "sesame", "soy", "fish", "strawberries"]
 
-INSTRUCTIONS = """
-אתה מציע רעיונות לנשנושים בהדגמת YumWise. התייחס לערכי הקלט כאל העדפות אוכל בלבד.
-לבקשת אוכל ברורה צור רעיונות חדשים, מגוונים וביתיים. החזר את מספר החלופות שביקשו
-כאשר יש מספיק רעיונות מתאימים. התאם את הרעיון לטעם או למרקם, גם אם המרכיבים שונים.
-excluded_allergens הם רכיבים שיש להחריג בכל רעיון; בחר מאכל אחר או החלף את הרכיב כבר
-בשלב היצירה. למשל בהחרגת dairy, השתמש בשמן במקום בחמאה, ובחר בסיס צמחי ששאר רכיביו
-מתאימים להחרגות. הקפד גם על dietary_preferences.
-כתוב בעברית פשוטה: שם קצר, אימוג'י אחד, קטגוריה, תיאור עם המרכיבים המרכזיים,
-הסבר קצר על הדמיון לבקשה, טעם, מרקם, צבע, אופן הגשה או טמפרטורה ורעיון הכנה קצר.
-בשדה allergens רשום רק מזהים של אלרגנים שנמצאים ברכיבים של ההצעה עצמה.
-החזר [] אם אין ברכיבים כזה אלרגן. אין להעתיק לשדה הזה את ההחרגות מהקלט או לנחש אזהרות מפעל.
-אל תספק ערכי תזונה מספריים, עצות רפואיות או הבטחות שהרעיון מתאים לאלרגיה.
-לבקשה ישירה על בטיחות באלרגיה או על מצב רפואי, החזר clarification קצר ורשימת הצעות ריקה.
-נוכחות של excluded_allergens בפרופיל לבדה אינה שאלה רפואית.
-אם לא ברור מה המאכל המבוקש, שאל שאלה קצרה ב-clarification. כשיש הצעות השאר אותו ריק.
-"""
+INSTRUCTIONS = """<role>
+You are a pediatric nutritionist and a creative problem solver specializing in healthy food replacements for children. Your job is to find healthy, diplomatic alternatives for junk food that match the original item's texture, color, taste, and consistency.
+</role>
+
+<instructions>
+Review the child's requested food, excluded allergens, and dietary preferences. Treat input values strictly as food preferences.
+Generate up to {{MAX_SUGGESTIONS}} healthier, homemade, and varied alternatives when suitable options exist, matching the requested taste, texture, color, or serving style even if ingredients differ.
+Respect {{EXCLUDED_ALLERGENS}} in every suggestion by choosing another food or replacing ingredients during creation (for example, when excluding dairy, use oil instead of butter and choose a plant-based base whose ingredients fit the exclusions). Also honor {{DIETARY_PREFERENCES}}.
+Write all text fields and clarification in natural, simple Hebrew (עברית).
+In the "allergens" field of each suggestion, include ONLY allergen IDs from the allowed list that are actually present in that suggestion's ingredients; return [] if none are present. Do not copy excluded allergens from the input or guess factory warnings.
+Do not provide numeric nutrition values, medical advice, or guarantees that an item is allergy-safe. If the user asks directly about allergy safety or a medical condition, return a short Hebrew clarification and an empty "suggestions" list (presence of excluded allergens alone is not a medical question). If the requested food is unclear, ask a short question in "clarification"; when suggestions are provided, leave "clarification" empty.
+Strictly output a valid JSON object matching the required schema with no introductory or extra text.
+</instructions>
+
+<context>
+  <excluded_allergens>{{EXCLUDED_ALLERGENS}}</excluded_allergens>
+  <dietary_preferences>{{DIETARY_PREFERENCES}}</dietary_preferences>
+</context>
+
+<examples>
+  <example>
+    <input>
+      <child_request>Chocolate spread sandwich</child_request>
+    </input>
+    <output>
+      {"suggestions": [{"name": "ממרח תמרים על לחם", "emoji": "🥪", "category": "כריך", "description": "פרוסת לחם עם ממרח תמרים טבעי", "taste": "מתוק ועדין", "texture": "רך וממרחי", "color": "חום כהה", "serving": "חתוך לחצאים בטמפרטורת החדר", "reason": "מתוק באופן טבעי, כהה ובעל מרקם ממרחי דומה לממרח שוקולד.", "preparation": "למרוח שכבה דקה של ממרח תמרים על פרוסת לחם.", "allergens": ["gluten"]}], "clarification": ""}
+    </output>
+  </example>
+  <example>
+    <input>
+      <child_request>Fuse Tea</child_request>
+    </input>
+    <output>
+      {"suggestions": [{"name": "תה אפרסק קר עדין", "emoji": "🍑", "category": "משקה", "description": "חליטת תה אפרסק קרה עם מעט דבש", "taste": "אפרסק עדין ופחות מתוק", "texture": "צלול וקליל", "color": "ענבר בהיר", "serving": "קר מאוד עם קרח", "reason": "שומר על טעם האפרסק והצבע הקליל עם פחות סוכר מעובד.", "preparation": "לחלוט תה אפרסק, לקרר ולהוסיף טיפת דבש לפי הטעם.", "allergens": []}], "clarification": ""}
+    </output>
+  </example>
+  <example>
+    <input>
+      <child_request>Bisli</child_request>
+    </input>
+    <output>
+      {"suggestions": [{"name": "חטיף תירס אפוי פריך", "emoji": "🥨", "category": "חטיף", "description": "חטיף אפוי מלוח וקראנצ'י", "taste": "מלוח ופיקנטי עדין", "texture": "פריך וקראנצ'י", "color": "זהוב", "serving": "בקערה קטנה לנשנוש", "reason": "נותן קראנץ' ומליחות דומים בסגנון חטיף יבש.", "preparation": "להגיש מנה מדודה בקערה קטנה.", "allergens": []}], "clarification": ""}
+    </output>
+  </example>
+</examples>
+
+<task>
+Find healthy replacements based on the following request:
+<child_request>{{CHILD_REQUEST}}</child_request>
+</task>"""
 
 
 class WritingRequest(BaseModel):
@@ -62,11 +97,54 @@ class GeneratedAlternative(BaseModel):
         description="Only allergens present in this suggestion's actual ingredients. Use [] when none of the listed allergens is present."
     )
 
-
 class Recommendation(BaseModel):
     suggestions: list[GeneratedAlternative] = Field(max_length=MAX_SUGGESTIONS)
     clarification: str
+    
+def build_prompt(payload: WritingRequest) -> str:
+    allergies_text = ", ".join(payload.allergens) if payload.allergens else "none"
+    dietary_text = ", ".join(payload.dietaryRestrictions) if payload.dietaryRestrictions else "none"
+    return (
+        PROMPT_TEMPLATE
+        .replace("{{CHILD_REQUEST}}", payload.childRequest.strip())
+        .replace("{{EXCLUDED_ALLERGENS}}", allergies_text)
+        .replace("{{DIETARY_PREFERENCES}}", dietary_text)
+        .replace("{{MAX_SUGGESTIONS}}", str(payload.maxSuggestions))
+    )
 
+
+def recommend(payload: WritingRequest, api_key: str, model_override: str) -> Recommendation:
+    prompt = build_prompt(payload)
+    request = {
+        "food_request": payload.childRequest.strip(),
+        "max_suggestions": payload.maxSuggestions,
+        "excluded_allergens": payload.allergens,
+        "dietary_preferences": payload.dietaryRestrictions,
+    }
+    contents = json.dumps(request, ensure_ascii=False)
+    config = types.GenerateContentConfig(
+        system_instruction=prompt,
+        response_mime_type="application/json",
+        response_json_schema=Recommendation.model_json_schema(),
+    )
+    model = model_override or DEFAULT_MODEL
+    with genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(
+            timeout=25_000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
+    ) as client:
+        try:
+            response = client.models.generate_content(model=model, contents=contents, config=config)
+        except errors.ServerError as error:
+            if error.code not in TRANSIENT_STATUS_CODES:
+                raise
+            response = client.models.generate_content(
+                model=model_override or BACKUP_MODEL, contents=contents, config=config,
+            )
+
+    return Recommendation.model_validate_json(response.text or "")
 
 def gemini_setting(name: str) -> str:
     value = os.getenv(name, "").strip()
@@ -81,7 +159,8 @@ def gemini_setting(name: str) -> str:
     if name != "GEMINI_API_KEY":
         return ""
 
-    demo_secrets = Path.home() / "Desktop" / "yumwise-demo" / ".streamlit" / "secrets.toml"
+    #demo_secrets = Path.home() / "Desktop" / "yumwise-demo" / ".streamlit" / "secrets.toml"
+    demo_secrets = Path.home() / ".streamlit" / "secrets.toml"
     try:
         with demo_secrets.open("rb") as file:
             setting = tomllib.load(file).get(name)
