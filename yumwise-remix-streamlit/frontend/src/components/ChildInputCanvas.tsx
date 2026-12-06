@@ -6,7 +6,6 @@ import {
   Sparkles,
   Loader2,
   ArrowRight,
-  Home,
 } from 'lucide-react';
 
 interface ChildInputCanvasProps {
@@ -16,14 +15,14 @@ interface ChildInputCanvasProps {
 }
 
 const PALETTE = [
-  { color: '#5C3A21', label: 'שוקולד' },
-  { color: '#E11D48', label: 'תות' },
-  { color: '#EAB308', label: 'בננה' },
-  { color: '#16A34A', label: 'תפוח' },
-  { color: '#EA580C', label: 'תפוז' },
-  { color: '#0284C7', label: 'כחול' },
-  { color: '#9333EA', label: 'סגול' },
-  { color: '#1C1917', label: 'שחור' },
+  { color: '#6D4C41', label: 'שוקולד' },
+  { color: '#F43F5E', label: 'תות' },
+  { color: '#F59E0B', label: 'מנגו' },
+  { color: '#10B981', label: 'תפוח ירוק' },
+  { color: '#FF6B4A', label: 'תפוז קורל' },
+  { color: '#0EA5E9', label: 'טורקיז' },
+  { color: '#8B5CF6', label: 'ענבים' },
+  { color: '#1E293B', label: 'פחם' },
 ];
 
 const BRUSH_SIZES = [
@@ -38,7 +37,7 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
   onBack,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [currentColor, setCurrentColor] = useState<string>('#5C3A21');
+  const [currentColor, setCurrentColor] = useState<string>('#6D4C41');
   const [currentSize, setCurrentSize] = useState<number>(12);
   const [isEraser, setIsEraser] = useState<boolean>(false);
   const [isDrawing, setIsDrawing] = useState<boolean>(false);
@@ -48,13 +47,11 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-
     const initialData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     setHistory([initialData]);
   }, []);
@@ -169,14 +166,14 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-[32px] border-4 border-orange-200 shadow-xl p-4 sm:p-6 flex flex-col items-center">
-      {/* Top Header with less words and Home button */}
+    <div className="bg-white rounded-[32px] border-3 border-slate-200 shadow-xl p-4 sm:p-6 flex flex-col items-center">
+      {/* Top Header */}
       <div className="w-full flex items-center justify-between mb-4">
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs sm:text-sm font-black border-2 border-amber-200 bubbly-button cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-black border-2 border-slate-200 bubbly-button cursor-pointer"
           >
             <ArrowRight className="w-4 h-4" />
             <span>חזרה</span>
@@ -185,35 +182,35 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
 
         <div className="flex items-center gap-2">
           <span className="text-2xl">🎨</span>
-          <h2 className="font-black text-lg sm:text-xl text-stone-900">
+          <h2 className="font-black text-lg sm:text-xl text-slate-900">
             ציירו כאן!
           </h2>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleUndo}
             disabled={history.length <= 1}
-            className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 disabled:opacity-30 disabled:pointer-events-none transition-all bubbly-button"
+            className="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none bubbly-button cursor-pointer"
             title="ביטול פעולה אחרונה"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-5 h-5" />
           </button>
           <button
             type="button"
             onClick={handleClear}
             disabled={!hasDrawn}
-            className="p-2 rounded-xl bg-stone-100 hover:bg-rose-100 text-stone-700 hover:text-rose-600 disabled:opacity-30 disabled:pointer-events-none transition-all bubbly-button"
+            className="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-600 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none bubbly-button cursor-pointer"
             title="מחק הכל"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-5 h-5" />
           </button>
         </div>
       </div>
 
       {/* Canvas Area */}
-      <div className="relative w-full max-w-md aspect-[4/3] rounded-3xl overflow-hidden border-4 border-amber-200 shadow-inner bg-white touch-none">
+      <div className="relative w-full max-w-md aspect-[4/3] rounded-3xl overflow-hidden border-3 border-slate-300 shadow-inner bg-white touch-none">
         <canvas
           ref={canvasRef}
           width={600}
@@ -229,8 +226,8 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
         />
 
         {!hasDrawn && (
-          <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-stone-300 gap-2">
-            <span className="text-4xl">🖍️</span>
+          <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-slate-400 gap-2">
+            <span className="text-4xl">🖌️</span>
             <span className="text-sm font-bold">ציירו מה שבא לכם</span>
           </div>
         )}
@@ -238,8 +235,8 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
 
       {/* Tools Toolbar: Colors & Eraser */}
       <div className="w-full max-w-md mt-4 space-y-3">
-        <div className="flex items-center justify-between gap-1 overflow-x-auto p-1 bg-amber-50/60 rounded-2xl border-2 border-amber-100">
-          <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2 overflow-x-auto p-2 bg-slate-50 rounded-2xl border-2 border-slate-200">
+          <div className="flex items-center gap-2">
             {PALETTE.map((p) => {
               const isSelected = !isEraser && currentColor === p.color;
               return (
@@ -250,9 +247,9 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
                     setCurrentColor(p.color);
                     setIsEraser(false);
                   }}
-                  className={`w-8 h-8 rounded-full transition-transform cursor-pointer ${
+                  className={`w-9 h-9 rounded-full transition-all duration-200 ease-out cursor-pointer shrink-0 ${
                     isSelected
-                      ? 'scale-120 ring-4 ring-amber-400 ring-offset-2'
+                      ? 'scale-115 ring-3 ring-teal-500 ring-offset-2'
                       : 'hover:scale-110'
                   }`}
                   style={{ backgroundColor: p.color }}
@@ -266,29 +263,29 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
           <button
             type="button"
             onClick={() => setIsEraser(!isEraser)}
-            className={`p-2 rounded-xl border-2 transition-all cursor-pointer ${
+            className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center shrink-0 bubbly-button cursor-pointer ${
               isEraser
-                ? 'bg-amber-500 text-white border-amber-600 shadow-xs scale-105'
-                : 'bg-white hover:bg-stone-100 text-stone-700 border-stone-200'
+                ? 'bg-teal-600 text-white border-teal-700 shadow-xs'
+                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
             }`}
             title="מחק"
             aria-label="מחק"
           >
-            <Eraser className="w-4 h-4" />
+            <Eraser className="w-5 h-5" />
           </button>
         </div>
 
         {/* Brush Sizes */}
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2.5">
           {BRUSH_SIZES.map((b) => (
             <button
               key={b.size}
               type="button"
               onClick={() => setCurrentSize(b.size)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer bubbly-button ${
+              className={`px-4 py-2 min-h-[44px] rounded-xl text-xs font-black bubbly-button cursor-pointer ${
                 currentSize === b.size
-                  ? 'bg-amber-500 text-white shadow-xs'
-                  : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               {b.label}
@@ -296,12 +293,12 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
           ))}
         </div>
 
-        {/* Big Submit Button */}
+        {/* Big Coral CTA Button (60px+ height) */}
         <button
           type="button"
           onClick={handleSubmit}
           disabled={!hasDrawn || isLoading}
-          className="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-lg shadow-lg shadow-orange-300 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2 transition-all active:scale-[0.98] bubbly-button cursor-pointer"
+          className="w-full min-h-[60px] py-4 px-5 rounded-2xl bg-gradient-to-r from-[#FF6B4A] to-orange-500 hover:from-orange-600 hover:to-[#FF6B4A] text-white font-black text-lg shadow-lg shadow-orange-200 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2 bubbly-button cursor-pointer"
         >
           {isLoading ? (
             <>
