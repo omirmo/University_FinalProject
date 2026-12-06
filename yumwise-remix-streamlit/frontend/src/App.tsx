@@ -146,8 +146,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-full flex flex-col bg-amber-50/40 text-stone-800 font-sans" dir="rtl">
-      {/* Top Header - Kept ONLY YumWise button (redirects home) and Parents Area button */}
+    <div className="min-h-full flex flex-col bg-[#FFFDF7] text-slate-900 font-sans" dir="rtl">
+      {/* Top Header */}
       <Header
         activeMode={activeMode}
         onOpenParentArea={handleOpenParentArea}
@@ -156,7 +156,7 @@ export default function App() {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-xl w-full mx-auto px-4 py-5 sm:py-7">
+      <main className="flex-1 max-w-xl w-full mx-auto px-4 py-6 sm:py-8">
         {/* VIEW 1: PARENT AREA MODE */}
         {activeMode === 'parent' ? (
           <ParentAreaView
@@ -220,39 +220,39 @@ export default function App() {
             onSwitchToText={() => setChildScreen('text')}
           />
         ) : (
-          /* VIEW 4: FRONT PAGE - THREE BIG BUTTONS (DRAW, WRITE, SPEAK) WITH LESS WORDS */
+          /* VIEW 4: FRONT PAGE - THREE BIG BUTTONS (DRAW, WRITE, SPEAK) */
           <div className="space-y-6 text-center animate-in fade-in duration-200">
-            {/* Minimal Playful Greeting Banner */}
-            <div className="bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 rounded-[36px] p-6 text-white shadow-xl shadow-orange-300/40 relative overflow-hidden">
-              <div className="relative z-10 flex flex-col items-center justify-center space-y-2">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-sm text-sm font-black">
+            {/* Sleek Tween-Appropriate Greeting Banner */}
+            <div className="bg-slate-900 rounded-[32px] p-6 text-white shadow-xl shadow-slate-200/80 relative overflow-hidden border-2 border-slate-800">
+              <div className="relative z-10 flex flex-col items-center justify-center space-y-2.5">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 text-teal-300 text-sm font-black">
                   <span className="text-xl">{currentProfile.avatar}</span>
                   <span>היי {currentProfile.name}!</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-xs">
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
                   מה מתחשק לך לנשנש? 😋
                 </h1>
               </div>
 
-              {/* Decorative soft circles */}
-              <div className="absolute -bottom-8 -left-8 w-28 h-28 rounded-full bg-white/15 pointer-events-none" />
-              <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-amber-300/25 pointer-events-none" />
+              {/* Subtle geometric accents */}
+              <div className="absolute -bottom-10 -left-10 w-32 h-32 rounded-full bg-[#FF6B4A]/20 pointer-events-none" />
+              <div className="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-teal-400/15 pointer-events-none" />
             </div>
 
             {/* THREE BIG BUTTONS: DRAW, WRITE, SPEAK */}
             <div className="grid grid-cols-1 gap-4 pt-1">
-              {/* BUTTON 1: DRAW (ציור) */}
+              {/* BUTTON 1: DRAW (ציור) - Vibrant Coral */}
               <button
                 type="button"
                 onClick={() => setChildScreen('draw')}
-                className="group relative w-full p-6 sm:p-7 rounded-[32px] bg-gradient-to-r from-orange-400 to-amber-400 hover:from-orange-500 hover:to-amber-500 text-white shadow-xl shadow-orange-300/50 flex items-center justify-between border-4 border-white transition-all active:scale-[0.98] bubbly-button cursor-pointer overflow-hidden"
+                className="group relative w-full min-h-[88px] p-6 sm:p-7 rounded-[30px] bg-gradient-to-r from-[#FF6B4A] to-orange-500 hover:from-orange-600 hover:to-[#FF6B4A] text-white shadow-lg shadow-orange-200/80 flex items-center justify-between border-2 border-orange-400/50 bubbly-button cursor-pointer overflow-hidden"
               >
                 <div className="flex items-center gap-4 text-right">
-                  <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-3xl bg-white/25 backdrop-blur-xs flex items-center justify-center text-4xl shadow-inner group-hover:scale-110 group-hover:rotate-6 transition-transform">
+                  <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
                     🎨
                   </div>
                   <div>
-                    <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
+                    <span className="block text-2xl sm:text-3xl font-black">
                       לצייר
                     </span>
                     <span className="text-xs sm:text-sm font-bold text-orange-100">
@@ -265,18 +265,18 @@ export default function App() {
                 </div>
               </button>
 
-              {/* BUTTON 2: WRITE (כתיבה) */}
+              {/* BUTTON 2: WRITE (כתיבה) - Cool Teal & Emerald */}
               <button
                 type="button"
                 onClick={() => setChildScreen('text')}
-                className="group relative w-full p-6 sm:p-7 rounded-[32px] bg-gradient-to-r from-teal-500 to-emerald-400 hover:from-teal-600 hover:to-emerald-500 text-white shadow-xl shadow-teal-300/50 flex items-center justify-between border-4 border-white transition-all active:scale-[0.98] bubbly-button cursor-pointer overflow-hidden"
+                className="group relative w-full min-h-[88px] p-6 sm:p-7 rounded-[30px] bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white shadow-lg shadow-teal-200/80 flex items-center justify-between border-2 border-teal-400/50 bubbly-button cursor-pointer overflow-hidden"
               >
                 <div className="flex items-center gap-4 text-right">
-                  <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-3xl bg-white/25 backdrop-blur-xs flex items-center justify-center text-4xl shadow-inner group-hover:scale-110 group-hover:-rotate-6 transition-transform">
+                  <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
                     ✍️
                   </div>
                   <div>
-                    <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
+                    <span className="block text-2xl sm:text-3xl font-black">
                       לכתוב
                     </span>
                     <span className="text-xs sm:text-sm font-bold text-teal-100">
@@ -289,21 +289,21 @@ export default function App() {
                 </div>
               </button>
 
-              {/* BUTTON 3: SPEAK (דיבור) */}
+              {/* BUTTON 3: SPEAK (דיבור) - Modern Cyan & Sky */}
               <button
                 type="button"
                 onClick={() => setChildScreen('voice')}
-                className="group relative w-full p-6 sm:p-7 rounded-[32px] bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white shadow-xl shadow-purple-300/50 flex items-center justify-between border-4 border-white transition-all active:scale-[0.98] bubbly-button cursor-pointer overflow-hidden"
+                className="group relative w-full min-h-[88px] p-6 sm:p-7 rounded-[30px] bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-600 hover:to-sky-700 text-white shadow-lg shadow-cyan-200/80 flex items-center justify-between border-2 border-cyan-400/50 bubbly-button cursor-pointer overflow-hidden"
               >
                 <div className="flex items-center gap-4 text-right">
-                  <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-3xl bg-white/25 backdrop-blur-xs flex items-center justify-center text-4xl shadow-inner group-hover:scale-110 group-hover:rotate-6 transition-transform">
+                  <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
                     🎙️
                   </div>
                   <div>
-                    <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
+                    <span className="block text-2xl sm:text-3xl font-black">
                       לדבר
                     </span>
-                    <span className="text-xs sm:text-sm font-bold text-purple-100">
+                    <span className="text-xs sm:text-sm font-bold text-cyan-100">
                       הקלטה קולית חופשית
                     </span>
                   </div>
