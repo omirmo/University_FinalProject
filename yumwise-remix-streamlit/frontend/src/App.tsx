@@ -13,7 +13,7 @@ import { ChildInputText } from './components/ChildInputText';
 import { ChildInputVoice } from './components/ChildInputVoice';
 import { RequestConfirmationModal } from './components/RequestConfirmationModal';
 import { ResultsView } from './components/ResultsView';
-import { DrawingSuggestionsScreen } from './components/DrawingSuggestionsScreen';
+import { RecipeScreen } from './components/RecipeScreen';
 import { DEMO_PROFILES } from './data/foodCatalog';
 import { ChildProfile, FoodRequestState, SuggestionItem } from './types';
 import { fetchAlternativesApi } from './services/apiClient';
@@ -25,7 +25,6 @@ const AvocadoChefMascot: React.FC = () => (
     className="w-24 h-26 sm:w-28 sm:h-30 mx-auto drop-shadow-md select-none"
     aria-hidden="true"
   >
-    {/* Chef Hat */}
     <path
       d="M42 36 C33 34, 32 20, 44 18 C47 10, 65 10, 68 18 C80 20, 79 34, 70 36 Z"
       fill="#FFFFFF"
@@ -43,8 +42,6 @@ const AvocadoChefMascot: React.FC = () => (
       stroke="#1E293B"
       strokeWidth="3"
     />
-
-    {/* Left Arm */}
     <path
       d="M32 72 Q20 66 22 56"
       fill="none"
@@ -52,7 +49,6 @@ const AvocadoChefMascot: React.FC = () => (
       strokeWidth="4"
       strokeLinecap="round"
     />
-    {/* Right Arm holding Whisk */}
     <path
       d="M82 72 Q96 66 96 54"
       fill="none"
@@ -60,47 +56,27 @@ const AvocadoChefMascot: React.FC = () => (
       strokeWidth="4"
       strokeLinecap="round"
     />
-    {/* Whisk */}
     <line x1="96" y1="54" x2="96" y2="44" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />
     <ellipse cx="96" cy="34" rx="6" ry="10" fill="none" stroke="#94A3B8" strokeWidth="2.5" />
     <ellipse cx="96" cy="34" rx="2.5" ry="10" fill="none" stroke="#64748B" strokeWidth="2" />
-
-    {/* Legs */}
     <path d="M48 108 L46 121 M41 121 L51 121" stroke="#1E293B" strokeWidth="4" strokeLinecap="round" />
     <path d="M66 108 L68 121 M63 121 L73 121" stroke="#1E293B" strokeWidth="4" strokeLinecap="round" />
-
-    {/* Avocado Outer Skin */}
     <path
       d="M57 38 C76 38, 88 62, 88 83 C88 102, 74 112, 57 112 C40 112, 26 102, 26 83 C26 62, 38 38, 57 38 Z"
       fill="#4D7C0F"
       stroke="#1E293B"
       strokeWidth="3.5"
     />
-
-    {/* Avocado Inner Flesh */}
     <path
       d="M57 43 C72 43, 82 64, 82 82 C82 98, 70 107, 57 107 C44 107, 32 98, 32 82 C32 64, 42 43, 57 43 Z"
       fill="#BEF264"
     />
-
-    {/* Happy Eyes & Cheeks */}
     <path d="M46 58 Q49 54 52 58" fill="none" stroke="#1E293B" strokeWidth="3" strokeLinecap="round" />
     <path d="M62 58 Q65 54 68 58" fill="none" stroke="#1E293B" strokeWidth="3" strokeLinecap="round" />
     <circle cx="43" cy="63" r="3.5" fill="#FB7185" opacity="0.75" />
     <circle cx="71" cy="63" r="3.5" fill="#FB7185" opacity="0.75" />
-
-    {/* Big Smile */}
     <path d="M52 63 Q57 69 62 63" fill="none" stroke="#1E293B" strokeWidth="3" strokeLinecap="round" />
-
-    {/* Avocado Seed Belly */}
-    <circle
-      cx="57"
-      cy="86"
-      r="14"
-      fill="#92400E"
-      stroke="#1E293B"
-      strokeWidth="3"
-    />
+    <circle cx="57" cy="86" r="14" fill="#92400E" stroke="#1E293B" strokeWidth="3" />
     <ellipse cx="52" cy="81" rx="3.5" ry="5" fill="#B45309" transform="rotate(-20 52 81)" />
   </svg>
 );
@@ -112,17 +88,20 @@ export default function App() {
   const [parentNote, setParentNote] = useState<string>('מחפשים משהו מתוק וטעים לאחה״צ');
   const [activeMode, setActiveMode] = useState<'child' | 'parent'>('child');
 
-  // Child Screen: 'home' | 'draw' | 'text' | 'voice' | 'draw_suggestions'
-  const [childScreen, setChildScreen] = useState<'home' | 'draw' | 'text' | 'voice' | 'draw_suggestions'>('home');
+  // Child Screen: 'home' | 'draw' | 'text' | 'voice'
+  const [childScreen, setChildScreen] = useState<'home' | 'draw' | 'text' | 'voice'>('home');
   const [lastDrawingImage, setLastDrawingImage] = useState<string | null>(null);
+  const [isRecognizingDrawing, setIsRecognizingDrawing] = useState(false);
 
   // Input Processing State
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
   const [requestState, setRequestState] = useState<FoodRequestState | null>(null);
 
-  // Results State
+  // Results & Selected Recipe State
   const [isGeneratingResults, setIsGeneratingResults] = useState(false);
   const [suggestions, setSuggestions] = useState<SuggestionItem[] | null>(null);
+  const [selectedRecipeSuggestion, setSelectedRecipeSuggestion] =
+    useState<SuggestionItem | null>(null);
   const [resultMessage, setResultMessage] = useState<string>();
   const [resultError, setResultError] = useState<string>();
   const requestVersion = useRef(0);
@@ -133,9 +112,14 @@ export default function App() {
   const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
 
-  const visibleScreen = activeMode === 'parent'
-    ? 'parent'
-    : suggestions !== null || isGeneratingResults ? 'results' : childScreen;
+  const visibleScreen =
+    activeMode === 'parent'
+      ? 'parent'
+      : selectedRecipeSuggestion !== null
+      ? 'recipe'
+      : suggestions !== null || isGeneratingResults
+      ? 'results'
+      : childScreen;
 
   useLayoutEffect(() => {
     document.getElementById('root')?.scrollTo(0, 0);
@@ -144,8 +128,10 @@ export default function App() {
   // Redirect to Home
   const handleGoHome = () => {
     requestVersion.current += 1;
+    setIsRecognizingDrawing(false);
     setIsGeneratingResults(false);
     setSuggestions(null);
+    setSelectedRecipeSuggestion(null);
     setRequestState(null);
     setIsConfirmationOpen(false);
     setActiveMode('child');
@@ -168,43 +154,26 @@ export default function App() {
     setLastDrawingImage(null);
   };
 
-  // Handle Drawing Submission -> open Simulated Suggestions Screen
-  const handleSubmitDrawing = (base64Png: string) => {
-    setLastDrawingImage(base64Png);
-    setChildScreen('draw_suggestions');
-  };
-
-  // Handle Text Submission
-  const handleSubmitText = (text: string) => {
-    setRequestState({
-      inputType: 'text',
-      rawInput: text,
-      parentNote: parentNote,
-      confirmedText: text,
-    });
-    setIsConfirmationOpen(true);
-  };
-
-  // Confirmed writing requests trigger Gemini
-  const handleConfirmAndGenerate = async (
-    confirmedText: string,
-    updatedParentNote?: string
+  // Generate coordinated suggestions for any recognized/confirmed food string
+  const generateSuggestionsForFood = async (
+    foodQuery: string,
+    drawingBase64?: string | null
   ) => {
-    if (requestState?.inputType !== 'text') return;
     const version = ++requestVersion.current;
     setIsConfirmationOpen(false);
+    setSelectedRecipeSuggestion(null);
     setIsGeneratingResults(true);
     setResultMessage(undefined);
     setResultError(undefined);
-    setLastConfirmedRequest(confirmedText);
-    if (updatedParentNote !== undefined) {
-      setParentNote(updatedParentNote);
+    setLastConfirmedRequest(foodQuery);
+    if (drawingBase64 !== undefined) {
+      setLastDrawingImage(drawingBase64);
     }
 
     try {
       const res = await fetchAlternativesApi(
         currentProfile,
-        confirmedText,
+        foodQuery,
         suggestionCount
       );
       if (version === requestVersion.current) {
@@ -214,11 +183,85 @@ export default function App() {
     } catch (error) {
       if (version === requestVersion.current) {
         setSuggestions([]);
-        setResultError(error instanceof Error ? error.message : 'לא הצלחנו לקבל חלופות כרגע.');
+        setResultError(
+          error instanceof Error ? error.message : 'לא הצלחנו לקבל חלופות כרגע.'
+        );
       }
     } finally {
-      if (version === requestVersion.current) setIsGeneratingResults(false);
+      if (version === requestVersion.current) {
+        setIsGeneratingResults(false);
+      }
     }
+  };
+
+  // Handle Drawing Submission -> Recognize what was drawn & generate coordinated swaps
+  const handleSubmitDrawing = async (base64Png: string) => {
+    setLastDrawingImage(base64Png);
+    setIsRecognizingDrawing(true);
+
+    let recognizedFood = '';
+    try {
+      const response = await fetch('/api/recognize-drawing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageBase64: base64Png }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        recognizedFood = (
+          data.recognizedFood ||
+          data.food ||
+          data.text ||
+          data.label ||
+          ''
+        ).trim();
+      }
+    } catch {
+      recognizedFood = '';
+    } finally {
+      setIsRecognizingDrawing(false);
+    }
+
+    if (recognizedFood) {
+      // Directly generate healthy swaps coordinated with the recognized drawing
+      await generateSuggestionsForFood(recognizedFood, base64Png);
+    } else {
+      // Fallback: let the child confirm/label the drawing before generating
+      setRequestState({
+        inputType: 'draw',
+        rawInput: '',
+        parentNote,
+        confirmedText: '',
+        drawingImageBase64: base64Png,
+      });
+      setIsConfirmationOpen(true);
+    }
+  };
+
+  // Handle Text Submission
+  const handleSubmitText = (text: string) => {
+    setLastDrawingImage(null);
+    setRequestState({
+      inputType: 'text',
+      rawInput: text,
+      parentNote,
+      confirmedText: text,
+    });
+    setIsConfirmationOpen(true);
+  };
+
+  // Confirm request (from Text or Draw fallback) and generate coordinated alternatives
+  const handleConfirmAndGenerate = async (
+    confirmedText: string,
+    updatedParentNote?: string
+  ) => {
+    if (updatedParentNote !== undefined) {
+      setParentNote(updatedParentNote);
+    }
+    const drawingImg =
+      requestState?.inputType === 'draw' ? requestState.drawingImageBase64 : null;
+    await generateSuggestionsForFood(confirmedText, drawingImg);
   };
 
   // Toggle Parent Approval on a Suggestion Card
@@ -233,8 +276,8 @@ export default function App() {
   };
 
   return (
-<div className="min-h-full flex flex-col yumwise-bg-pattern text-slate-900 font-sans" dir="rtl">
-        {/* Top Header */}
+    <div className="min-h-full flex flex-col yumwise-bg-pattern text-slate-900 font-sans" dir="rtl">
+      {/* Top Header */}
       <Header
         activeMode={activeMode}
         onOpenParentArea={handleOpenParentArea}
@@ -258,60 +301,66 @@ export default function App() {
             onBackToChild={handleExitParentArea}
             onOpenInfoModal={() => setIsInfoModalOpen(true)}
           />
+        ) : selectedRecipeSuggestion !== null ? (
+          /* VIEW 2: SHORT RECIPE SCREEN AFTER CLICKING "בחירה" */
+          <RecipeScreen
+            suggestion={selectedRecipeSuggestion}
+            childRequest={lastConfirmedRequest}
+            isApproved={approvedSuggestions.some(
+              (approved) => approved.id === selectedRecipeSuggestion.id
+            )}
+            onToggleApproval={handleToggleParentApproval}
+            onBackToSuggestions={() => setSelectedRecipeSuggestion(null)}
+            onGoHome={handleGoHome}
+          />
         ) : suggestions !== null || isGeneratingResults ? (
-          /* VIEW 2: RESULTS VIEW */
+          /* VIEW 3: UNIFIED COMPACT SUGGESTIONS SCREEN (DRAW, TEXT, VOICE) */
           <ResultsView
             childRequest={lastConfirmedRequest}
+            drawingImageBase64={lastDrawingImage}
             parentNote={parentNote}
             currentProfile={currentProfile}
-            suggestions={suggestions?.map((item) => ({
-              ...item,
-              parentApproved: approvedSuggestions.some((approved) => approved.id === item.id),
-            })) ?? []}
+            suggestions={
+              suggestions?.map((item) => ({
+                ...item,
+                parentApproved: approvedSuggestions.some(
+                  (approved) => approved.id === item.id
+                ),
+              })) ?? []
+            }
             expectedCount={suggestionCount}
             isLoading={isGeneratingResults}
             message={resultMessage}
             error={resultError}
             onNewRequest={handleGoHome}
+            onSelectSuggestion={(sug) => setSelectedRecipeSuggestion(sug)}
             onToggleParentApproval={handleToggleParentApproval}
             onOpenProfileSettings={handleOpenParentArea}
           />
         ) : childScreen === 'draw' ? (
-          /* VIEW 3A: DEDICATED DRAW SCREEN */
+          /* VIEW 4A: DEDICATED DRAW SCREEN */
           <ChildInputCanvas
             onSubmitDrawing={handleSubmitDrawing}
-            isLoading={false}
+            isLoading={isRecognizingDrawing}
             onBack={() => setChildScreen('home')}
           />
-        ) : childScreen === 'draw_suggestions' ? (
-          /* VIEW 3A-2: SIMULATED DRAWING SUGGESTIONS SCREEN */
-          <DrawingSuggestionsScreen
-            drawingImageBase64={lastDrawingImage}
-            onSelectSuggestion={(_chosenItem) => {
-              handleGoHome();
-            }}
-            onBackToDraw={() => setChildScreen('draw')}
-            onGoHome={handleGoHome}
-          />
         ) : childScreen === 'text' ? (
-          /* VIEW 3B: DEDICATED WRITE SCREEN */
+          /* VIEW 4B: DEDICATED WRITE SCREEN */
           <ChildInputText
             onSubmitText={handleSubmitText}
             isLoading={false}
             onBack={() => setChildScreen('home')}
           />
         ) : childScreen === 'voice' ? (
-          /* VIEW 3C: DEDICATED SPEAK SCREEN */
+          /* VIEW 4C: DEDICATED SPEAK SCREEN */
           <ChildInputVoice
             onBack={() => setChildScreen('home')}
             onSwitchToText={() => setChildScreen('text')}
           />
         ) : (
-          /* VIEW 4: FRONT PAGE - AVOCADO CHEF + VIBRANT YELLOW GREETING + 3 TACTILE BUTTONS */
+          /* VIEW 5: FRONT PAGE - AVOCADO CHEF + VIBRANT YELLOW GREETING + 3 TACTILE BUTTONS */
           <div className="space-y-5 text-center animate-in fade-in duration-200">
-            {/* Vibrant Yellow Greeting Card with Perched Avocado Chef Mascot */}
             <div className="relative pt-12">
-              {/* Perched Avocado Mascot overlapping top edge */}
               <div className="absolute top-0 inset-x-0 z-20 pointer-events-none">
                 <AvocadoChefMascot />
               </div>
@@ -333,7 +382,6 @@ export default function App() {
 
             {/* THREE CHUNKY 3D BUTTONS: DRAW, SPEAK, WRITE */}
             <div className="grid grid-cols-1 gap-4 pt-1">
-              {/* BUTTON 1: DRAW (לצייר) - Vibrant Coral-Orange */}
               <button
                 type="button"
                 onClick={() => setChildScreen('draw')}
@@ -357,7 +405,6 @@ export default function App() {
                 </div>
               </button>
 
-              {/* BUTTON 2: SPEAK (לדבר) - Electric Sky Blue */}
               <button
                 type="button"
                 onClick={() => setChildScreen('voice')}
@@ -381,7 +428,6 @@ export default function App() {
                 </div>
               </button>
 
-              {/* BUTTON 3: WRITE (לכתוב) - Fresh Emerald Green */}
               <button
                 type="button"
                 onClick={() => setChildScreen('text')}
