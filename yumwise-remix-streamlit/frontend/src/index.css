@@ -1,51 +1,17 @@
 @import "tailwindcss";
-
-@theme {
-  --font-sans: 'Fredoka', 'Varela Round', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-
-html, body {
-  height: 100%;
-  overflow: hidden;
-}
-
-/* Streamlit v1 disables scrolling on the iframe's document. Scroll the app inside it. */
+html,
+body,
 #root {
   height: 100%;
-  overflow-x: hidden;
+  margin: 0;
   overflow-y: auto;
-  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+@theme {
+  --font-sans: Arial, Helvetica, sans-serif;
 }
 
-body {
-  font-family: 'Fredoka', 'Varela Round', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  letter-spacing: 0.01em;
-}
-
-/* Keyframes for passcode shake */
-@keyframes shake-pin {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-8px); }
-  40%, 80% { transform: translateX(8px); }
-}
-
-.animate-shake {
-  animation: shake-pin 0.4s ease-in-out;
-}
-
-/* Cute bubbly bounce on touch/hover */
-.bubbly-button {
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
-}
-
-.bubbly-button:hover {
-  transform: translateY(-2px) scale(1.02);
-}
-
-.bubbly-button:active {
-  transform: translateY(1px) scale(0.97);
-}
-/* Tween-tuned tactile button physics (200ms ease-out, 1.03x hover, 0.96x press) */
+/* Tween-tuned tactile 3D button physics (200ms ease-out) */
 .bubbly-button {
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -54,14 +20,23 @@ body {
 }
 
 .bubbly-button:hover:not(:disabled) {
-  transform: translateY(-1px) scale(1.03);
+  transform: translateY(-2px) scale(1.02);
 }
 
 .bubbly-button:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: translateY(2px) scale(0.97);
 }
 
-/* Staggered card reveal ("unboxing" effect, 250ms ease-out) */
+/* Deep blue-purple midnight indigo background with subtle static stars & food doodles */
+.yumwise-bg-pattern {
+  background-color: #161836;
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(129, 140, 248, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 85% 75%, rgba(56, 189, 248, 0.12) 0%, transparent 45%),
+    url("data:image/svg+xml,%3Csvg width='160' height='160' viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23a5b4fc' stroke-opacity='0.09' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 18l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z'/%3E%3Ccircle cx='125' cy='32' r='3'/%3E%3Cpath d='M118 115c0-7 6-12 12-12s12 5 12 12c0 8-6 14-12 14s-12-6-12-14z'/%3E%3Cpath d='M130 103c1-4 4-6 7-6'/%3E%3Cpath d='M32 118l4-8 4 8-4 8z'/%3E%3Cpath d='M78 65c-4 0-7 3-7 7 0 5 7 11 7 11s7-6 7-11c0-4-3-7-7-7z'/%3E%3Ccircle cx='78' cy='72' r='2'/%3E%3Cpath d='M140 72h6M143 69v6'/%3E%3Cpath d='M16 74h5M18.5 71.5v5'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Staggered card reveal (250ms ease-out) */
 @keyframes staggerSlideUp {
   0% {
     opacity: 0;

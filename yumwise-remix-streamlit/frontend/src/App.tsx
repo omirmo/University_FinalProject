@@ -18,14 +18,101 @@ import { DEMO_PROFILES } from './data/foodCatalog';
 import { ChildProfile, FoodRequestState, SuggestionItem } from './types';
 import { fetchAlternativesApi } from './services/apiClient';
 
+/** Cute Smiling Avocado Chef Mascot SVG */
+const AvocadoChefMascot: React.FC = () => (
+  <svg
+    viewBox="0 0 120 130"
+    className="w-24 h-26 sm:w-28 sm:h-30 mx-auto drop-shadow-md select-none"
+    aria-hidden="true"
+  >
+    {/* Chef Hat */}
+    <path
+      d="M42 36 C33 34, 32 20, 44 18 C47 10, 65 10, 68 18 C80 20, 79 34, 70 36 Z"
+      fill="#FFFFFF"
+      stroke="#1E293B"
+      strokeWidth="3.5"
+      strokeLinejoin="round"
+    />
+    <rect
+      x="43"
+      y="32"
+      width="26"
+      height="7"
+      rx="3"
+      fill="#F8FAFC"
+      stroke="#1E293B"
+      strokeWidth="3"
+    />
+
+    {/* Left Arm */}
+    <path
+      d="M32 72 Q20 66 22 56"
+      fill="none"
+      stroke="#1E293B"
+      strokeWidth="4"
+      strokeLinecap="round"
+    />
+    {/* Right Arm holding Whisk */}
+    <path
+      d="M82 72 Q96 66 96 54"
+      fill="none"
+      stroke="#1E293B"
+      strokeWidth="4"
+      strokeLinecap="round"
+    />
+    {/* Whisk */}
+    <line x1="96" y1="54" x2="96" y2="44" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />
+    <ellipse cx="96" cy="34" rx="6" ry="10" fill="none" stroke="#94A3B8" strokeWidth="2.5" />
+    <ellipse cx="96" cy="34" rx="2.5" ry="10" fill="none" stroke="#64748B" strokeWidth="2" />
+
+    {/* Legs */}
+    <path d="M48 108 L46 121 M41 121 L51 121" stroke="#1E293B" strokeWidth="4" strokeLinecap="round" />
+    <path d="M66 108 L68 121 M63 121 L73 121" stroke="#1E293B" strokeWidth="4" strokeLinecap="round" />
+
+    {/* Avocado Outer Skin */}
+    <path
+      d="M57 38 C76 38, 88 62, 88 83 C88 102, 74 112, 57 112 C40 112, 26 102, 26 83 C26 62, 38 38, 57 38 Z"
+      fill="#4D7C0F"
+      stroke="#1E293B"
+      strokeWidth="3.5"
+    />
+
+    {/* Avocado Inner Flesh */}
+    <path
+      d="M57 43 C72 43, 82 64, 82 82 C82 98, 70 107, 57 107 C44 107, 32 98, 32 82 C32 64, 42 43, 57 43 Z"
+      fill="#BEF264"
+    />
+
+    {/* Happy Eyes & Cheeks */}
+    <path d="M46 58 Q49 54 52 58" fill="none" stroke="#1E293B" strokeWidth="3" strokeLinecap="round" />
+    <path d="M62 58 Q65 54 68 58" fill="none" stroke="#1E293B" strokeWidth="3" strokeLinecap="round" />
+    <circle cx="43" cy="63" r="3.5" fill="#FB7185" opacity="0.75" />
+    <circle cx="71" cy="63" r="3.5" fill="#FB7185" opacity="0.75" />
+
+    {/* Big Smile */}
+    <path d="M52 63 Q57 69 62 63" fill="none" stroke="#1E293B" strokeWidth="3" strokeLinecap="round" />
+
+    {/* Avocado Seed Belly */}
+    <circle
+      cx="57"
+      cy="86"
+      r="14"
+      fill="#92400E"
+      stroke="#1E293B"
+      strokeWidth="3"
+    />
+    <ellipse cx="52" cy="81" rx="3.5" ry="5" fill="#B45309" transform="rotate(-20 52 81)" />
+  </svg>
+);
+
 export default function App() {
   // Profiles and Settings State
-  const [currentProfile, setCurrentProfile] = useState<ChildProfile>(DEMO_PROFILES[0]); // Maya: Peanuts & Milk
+  const [currentProfile, setCurrentProfile] = useState<ChildProfile>(DEMO_PROFILES[0]);
   const [suggestionCount, setSuggestionCount] = useState<number>(3);
   const [parentNote, setParentNote] = useState<string>('מחפשים משהו מתוק וטעים לאחה״צ');
   const [activeMode, setActiveMode] = useState<'child' | 'parent'>('child');
 
-  // Child Screen: 'home' (3 big buttons) | 'draw' | 'text' | 'voice' | 'draw_suggestions'
+  // Child Screen: 'home' | 'draw' | 'text' | 'voice' | 'draw_suggestions'
   const [childScreen, setChildScreen] = useState<'home' | 'draw' | 'text' | 'voice' | 'draw_suggestions'>('home');
   const [lastDrawingImage, setLastDrawingImage] = useState<string | null>(null);
 
@@ -54,7 +141,7 @@ export default function App() {
     document.getElementById('root')?.scrollTo(0, 0);
   }, [visibleScreen]);
 
-  // Redirect to Home with 3 big buttons
+  // Redirect to Home
   const handleGoHome = () => {
     requestVersion.current += 1;
     setIsGeneratingResults(false);
@@ -81,7 +168,7 @@ export default function App() {
     setLastDrawingImage(null);
   };
 
-  // Handle Drawing Submission -> directly open Simulated Suggestions Screen
+  // Handle Drawing Submission -> open Simulated Suggestions Screen
   const handleSubmitDrawing = (base64Png: string) => {
     setLastDrawingImage(base64Png);
     setChildScreen('draw_suggestions');
@@ -98,7 +185,7 @@ export default function App() {
     setIsConfirmationOpen(true);
   };
 
-  // Only confirmed writing requests trigger Gemini.
+  // Confirmed writing requests trigger Gemini
   const handleConfirmAndGenerate = async (
     confirmedText: string,
     updatedParentNote?: string
@@ -146,8 +233,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-full flex flex-col bg-[#FFFDF7] text-slate-900 font-sans" dir="rtl">
-      {/* Top Header */}
+<div className="min-h-full flex flex-col yumwise-bg-pattern text-slate-900 font-sans" dir="rtl">
+        {/* Top Header */}
       <Header
         activeMode={activeMode}
         onOpenParentArea={handleOpenParentArea}
@@ -156,7 +243,7 @@ export default function App() {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-xl w-full mx-auto px-4 py-6 sm:py-8">
+      <main className="flex-1 max-w-xl w-full mx-auto px-4 py-5 sm:py-7">
         {/* VIEW 1: PARENT AREA MODE */}
         {activeMode === 'parent' ? (
           <ParentAreaView
@@ -220,39 +307,44 @@ export default function App() {
             onSwitchToText={() => setChildScreen('text')}
           />
         ) : (
-          /* VIEW 4: FRONT PAGE - THREE BIG BUTTONS (DRAW, WRITE, SPEAK) */
-          <div className="space-y-6 text-center animate-in fade-in duration-200">
-            {/* Sleek Tween-Appropriate Greeting Banner */}
-            <div className="bg-slate-900 rounded-[32px] p-6 text-white shadow-xl shadow-slate-200/80 relative overflow-hidden border-2 border-slate-800">
-              <div className="relative z-10 flex flex-col items-center justify-center space-y-2.5">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 text-teal-300 text-sm font-black">
-                  <span className="text-xl">{currentProfile.avatar}</span>
-                  <span>היי {currentProfile.name}!</span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-                  מה מתחשק לך לנשנש? 😋
-                </h1>
+          /* VIEW 4: FRONT PAGE - AVOCADO CHEF + VIBRANT YELLOW GREETING + 3 TACTILE BUTTONS */
+          <div className="space-y-5 text-center animate-in fade-in duration-200">
+            {/* Vibrant Yellow Greeting Card with Perched Avocado Chef Mascot */}
+            <div className="relative pt-12">
+              {/* Perched Avocado Mascot overlapping top edge */}
+              <div className="absolute top-0 inset-x-0 z-20 pointer-events-none">
+                <AvocadoChefMascot />
               </div>
 
-              {/* Subtle geometric accents */}
-              <div className="absolute -bottom-10 -left-10 w-32 h-32 rounded-full bg-[#FF6B4A]/20 pointer-events-none" />
-              <div className="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-teal-400/15 pointer-events-none" />
+              <div className="bg-gradient-to-b from-[#FFE047] to-[#FFC815] rounded-[32px] pt-14 pb-6 px-6 text-slate-950 shadow-[0_6px_0_#d97706,0_14px_28px_rgba(0,0,0,0.35)] border-3 border-amber-200 relative overflow-hidden">
+                <div className="relative z-10 flex flex-col items-center justify-center space-y-1.5">
+                  <span className="text-sm sm:text-base font-black text-slate-900/90">
+                    היי {currentProfile.name}!
+                  </span>
+                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-950">
+                    מה מתחשק לך לנשנש? 😋
+                  </h1>
+                  <p className="text-xs sm:text-sm font-bold text-slate-900/80">
+                    בחרו איך לספר לנו!
+                  </p>
+                </div>
+              </div>
             </div>
 
-            {/* THREE BIG BUTTONS: DRAW, WRITE, SPEAK */}
+            {/* THREE CHUNKY 3D BUTTONS: DRAW, SPEAK, WRITE */}
             <div className="grid grid-cols-1 gap-4 pt-1">
-              {/* BUTTON 1: DRAW (ציור) - Vibrant Coral */}
+              {/* BUTTON 1: DRAW (לצייר) - Vibrant Coral-Orange */}
               <button
                 type="button"
                 onClick={() => setChildScreen('draw')}
-                className="group relative w-full min-h-[88px] p-6 sm:p-7 rounded-[30px] bg-gradient-to-r from-[#FF6B4A] to-orange-500 hover:from-orange-600 hover:to-[#FF6B4A] text-white shadow-lg shadow-orange-200/80 flex items-center justify-between border-2 border-orange-400/50 bubbly-button cursor-pointer overflow-hidden"
+                className="group relative w-full min-h-[88px] p-5 sm:p-6 rounded-[28px] bg-gradient-to-b from-[#FF7A59] to-[#F05228] hover:from-[#FF8566] hover:to-[#E0451B] text-white shadow-[0_6px_0_#9a3412,0_12px_20px_rgba(0,0,0,0.3)] flex items-center justify-between border-2 border-orange-300/70 bubbly-button cursor-pointer overflow-hidden"
               >
                 <div className="flex items-center gap-4 text-right">
-                  <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
+                  <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
                     🎨
                   </div>
                   <div>
-                    <span className="block text-2xl sm:text-3xl font-black">
+                    <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
                       לצייר
                     </span>
                     <span className="text-xs sm:text-sm font-bold text-orange-100">
@@ -265,22 +357,22 @@ export default function App() {
                 </div>
               </button>
 
-              {/* BUTTON 2: WRITE (כתיבה) - Cool Teal & Emerald */}
+              {/* BUTTON 2: SPEAK (לדבר) - Electric Sky Blue */}
               <button
                 type="button"
-                onClick={() => setChildScreen('text')}
-                className="group relative w-full min-h-[88px] p-6 sm:p-7 rounded-[30px] bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white shadow-lg shadow-teal-200/80 flex items-center justify-between border-2 border-teal-400/50 bubbly-button cursor-pointer overflow-hidden"
+                onClick={() => setChildScreen('voice')}
+                className="group relative w-full min-h-[88px] p-5 sm:p-6 rounded-[28px] bg-gradient-to-b from-[#29A8FF] to-[#0284C7] hover:from-[#38B2FF] hover:to-[#0369A1] text-white shadow-[0_6px_0_#075985,0_12px_20px_rgba(0,0,0,0.3)] flex items-center justify-between border-2 border-sky-300/70 bubbly-button cursor-pointer overflow-hidden"
               >
                 <div className="flex items-center gap-4 text-right">
-                  <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
-                    ✍️
+                  <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
+                    🎙️
                   </div>
                   <div>
-                    <span className="block text-2xl sm:text-3xl font-black">
-                      לכתוב
+                    <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
+                      לדבר
                     </span>
-                    <span className="text-xs sm:text-sm font-bold text-teal-100">
-                      הקלדה או בחירת תמונה
+                    <span className="text-xs sm:text-sm font-bold text-sky-100">
+                      הקלטה קולית חופשית
                     </span>
                   </div>
                 </div>
@@ -289,22 +381,22 @@ export default function App() {
                 </div>
               </button>
 
-              {/* BUTTON 3: SPEAK (דיבור) - Modern Cyan & Sky */}
+              {/* BUTTON 3: WRITE (לכתוב) - Fresh Emerald Green */}
               <button
                 type="button"
-                onClick={() => setChildScreen('voice')}
-                className="group relative w-full min-h-[88px] p-6 sm:p-7 rounded-[30px] bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-600 hover:to-sky-700 text-white shadow-lg shadow-cyan-200/80 flex items-center justify-between border-2 border-cyan-400/50 bubbly-button cursor-pointer overflow-hidden"
+                onClick={() => setChildScreen('text')}
+                className="group relative w-full min-h-[88px] p-5 sm:p-6 rounded-[28px] bg-gradient-to-b from-[#22C55E] to-[#059669] hover:from-[#34D399] hover:to-[#047857] text-white shadow-[0_6px_0_#065F46,0_12px_20px_rgba(0,0,0,0.3)] flex items-center justify-between border-2 border-emerald-300/70 bubbly-button cursor-pointer overflow-hidden"
               >
                 <div className="flex items-center gap-4 text-right">
-                  <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
-                    🎙️
+                  <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
+                    ✍️
                   </div>
                   <div>
-                    <span className="block text-2xl sm:text-3xl font-black">
-                      לדבר
+                    <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
+                      לכתוב
                     </span>
-                    <span className="text-xs sm:text-sm font-bold text-cyan-100">
-                      הקלטה קולית חופשית
+                    <span className="text-xs sm:text-sm font-bold text-emerald-100">
+                      הקלדה או בחירת תמונה
                     </span>
                   </div>
                 </div>
