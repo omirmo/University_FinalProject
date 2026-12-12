@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Lock, ArrowLeft, Shield } from 'lucide-react';
+import { Sparkles, Lock } from 'lucide-react';
 
 interface HeaderProps {
   activeMode: 'child' | 'parent';
@@ -15,45 +15,46 @@ export const Header: React.FC<HeaderProps> = ({
   onGoHome,
 }) => {
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-amber-200/90 shadow-xs">
-      <div className="max-w-3xl mx-auto px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3">
-        {/* Brand / Logo Button - Always redirects to Home (3 big buttons) */}
+    <header className="sticky top-0 z-40 bg-[#161836]/90 backdrop-blur-md border-b border-indigo-400/20 shadow-md">
+      <div className="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        {/* Brand / Logo Badge - Always redirects to Home */}
         <button
           onClick={onGoHome}
-          className="flex items-center gap-2.5 group text-right focus:outline-hidden shrink-0 cursor-pointer bubbly-button"
+          className="flex items-center gap-2.5 px-3.5 py-2 min-h-[48px] rounded-2xl bg-gradient-to-r from-[#FF6B4A] via-orange-500 to-amber-400 text-white shadow-[0_4px_0_#c2410c] border-2 border-amber-200/70 focus:outline-hidden shrink-0 cursor-pointer bubbly-button"
           title="חזרה לדף הבית"
           aria-label="חזרה לדף הבית של YumWise"
         >
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 flex items-center justify-center text-white shadow-md shadow-orange-300/60 group-hover:rotate-6 transition-transform">
-            <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
-          </div>
-          <div>
-            <span className="font-black text-xl sm:text-2xl tracking-tight text-stone-900 group-hover:text-orange-600 transition-colors">
-              YumWise
-            </span>
-          </div>
+          <Sparkles className="w-5 h-5 text-yellow-100 shrink-0" />
+          <span className="font-black text-xl sm:text-2xl tracking-tight drop-shadow-xs">
+            YumWise
+          </span>
         </button>
 
-        {/* Kept ONLY: "Parents Area" at the top of the screen */}
+        {/* Parents Area Lock Pill */}
         <div className="flex items-center">
           {activeMode === 'parent' ? (
             <button
               onClick={onExitParentArea}
-              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs sm:text-sm font-black border-2 border-stone-300 transition-all active:scale-95 shadow-2xs bubbly-button cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2.5 min-h-[48px] rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs sm:text-sm font-black border-2 border-amber-100 shadow-[0_4px_0_#b45309] bubbly-button cursor-pointer"
               title="חזרה למסך ילדים"
             >
-              <span>🧒</span>
+              <span>🥑</span>
               <span>חזרה לילדים</span>
             </button>
           ) : (
             <button
               onClick={onOpenParentArea}
-              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs sm:text-sm font-black shadow-md shadow-orange-200 transition-all active:scale-95 bubbly-button cursor-pointer"
-              title="כניסה לאזור הורים (דרוש קוד)"
+              className="flex items-center gap-2 px-4 py-2 min-h-[48px] rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs sm:text-sm font-black border-2 border-indigo-400/40 shadow-[0_4px_0_#090a1a] bubbly-button cursor-pointer"
+              title="כניסה לאזור הורים (קוד: 1234)"
               aria-label="כניסה לאזור הורים"
             >
-              <Lock className="w-4 h-4" />
-              <span>אזור הורים</span>
+              <Lock className="w-4 h-4 text-amber-300 shrink-0" />
+              <div className="text-right leading-tight">
+                <span className="block">אזור הורים</span>
+                <span className="block text-[10px] font-bold text-indigo-300">
+                  PIN 1234
+                </span>
+              </div>
             </button>
           )}
         </div>

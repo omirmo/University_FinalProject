@@ -31,6 +31,7 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
   const timerIntervalRef = useRef<number | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+
   useEffect(() => {
     return () => {
       if (recordingUrl) URL.revokeObjectURL(recordingUrl);
@@ -179,14 +180,14 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-[32px] border-4 border-purple-200 shadow-xl p-5 sm:p-6 text-center space-y-4">
+    <div className="bg-white rounded-[32px] border-3 border-cyan-300 shadow-xl p-5 sm:p-6 text-center space-y-5">
       {/* Top Header */}
       <div className="flex items-center justify-between">
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-900 text-xs sm:text-sm font-black border-2 border-purple-200 bubbly-button cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-2xl bg-cyan-50 hover:bg-cyan-100 text-cyan-950 text-xs sm:text-sm font-black border-2 border-cyan-200 bubbly-button cursor-pointer"
           >
             <ArrowRight className="w-4 h-4" />
             <span>חזרה</span>
@@ -195,7 +196,7 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
 
         <div className="flex items-center gap-2">
           <span className="text-2xl">🎙️</span>
-          <h2 className="font-black text-lg sm:text-xl text-stone-900">
+          <h2 className="font-black text-lg sm:text-xl text-slate-900">
             דברו בקול!
           </h2>
         </div>
@@ -204,41 +205,41 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
           <button
             type="button"
             onClick={onSwitchToText}
-            className="p-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 bubbly-button cursor-pointer"
+            className="w-12 h-12 rounded-2xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border-2 border-cyan-200 flex items-center justify-center bubbly-button cursor-pointer"
             title="מעבר לכתיבה"
           >
-            <Keyboard className="w-4 h-4" />
+            <Keyboard className="w-5 h-5" />
           </button>
         ) : (
-          <div className="w-10" />
+          <div className="w-12" />
         )}
       </div>
 
-      {/* State 1: READY */}
+      {/* State 1: READY (Zero idle looping animation per 80/20 rule) */}
       {voiceState === 'ready' && (
         <div className="py-6 flex flex-col items-center justify-center space-y-4">
           <button
             type="button"
             onClick={startRecording}
-            className="group relative w-32 h-32 rounded-full bg-gradient-to-tr from-purple-600 via-fuchsia-600 to-pink-500 hover:from-purple-700 hover:to-pink-600 text-white flex flex-col items-center justify-center shadow-xl shadow-purple-300 active:scale-95 transition-all bubbly-button cursor-pointer"
+            className="group relative w-36 h-36 rounded-full bg-gradient-to-tr from-[#FF6B4A] to-orange-500 hover:from-orange-600 hover:to-[#FF6B4A] text-white flex flex-col items-center justify-center shadow-xl shadow-orange-200 bubbly-button cursor-pointer"
             aria-label="התחל הקלטה"
           >
-            <Mic className="w-14 h-14 group-hover:scale-110 transition-transform" />
+            <Mic className="w-14 h-14 group-hover:scale-105 transition-transform duration-200" />
             <span className="text-sm font-black mt-1">לחצו ודברו</span>
           </button>
         </div>
       )}
 
-      {/* State 2: RECORDING */}
+      {/* State 2: RECORDING (Active status feedback pulse) */}
       {voiceState === 'recording' && (
-        <div className="py-6 flex flex-col items-center justify-center space-y-4 animate-in fade-in">
+        <div className="py-6 flex flex-col items-center justify-center space-y-5 animate-in fade-in duration-200">
           <div
-            className="relative w-32 h-32 rounded-full bg-rose-500 text-white flex flex-col items-center justify-center shadow-xl shadow-rose-300 transition-all"
+            className="relative w-36 h-36 rounded-full bg-rose-500 text-white flex flex-col items-center justify-center shadow-xl shadow-rose-200 transition-all duration-150"
             style={{
-              boxShadow: `0 0 0 ${Math.max(8, audioLevel / 2.5)}px rgba(244, 63, 94, 0.3)`,
+              boxShadow: `0 0 0 ${Math.max(10, audioLevel / 2.2)}px rgba(244, 63, 94, 0.25)`,
             }}
           >
-            <Mic className="w-12 h-12 animate-bounce" />
+            <Mic className="w-12 h-12 animate-pulse" />
             <span className="text-base font-black mt-1">{formatTime(recordingSeconds)}</span>
           </div>
 
@@ -246,7 +247,7 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
             <button
               type="button"
               onClick={cancelRecording}
-              className="px-4 py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black transition-colors"
+              className="px-5 py-3 min-h-[52px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-black bubbly-button cursor-pointer"
             >
               ביטול
             </button>
@@ -254,7 +255,7 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
             <button
               type="button"
               onClick={stopRecording}
-              className="px-6 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-md shadow-rose-200 flex items-center gap-2 transition-all active:scale-95 cursor-pointer bubbly-button"
+              className="px-6 py-3 min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-md shadow-emerald-200 flex items-center gap-2 bubbly-button cursor-pointer"
             >
               <Square className="w-4 h-4 fill-current" />
               <span>סיימתי לדבר!</span>
@@ -264,14 +265,14 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
       )}
 
       {voiceState === 'playback' && (
-        <div className="p-4 rounded-3xl bg-purple-50/80 border-2 border-purple-200 text-right space-y-3">
-          <p className="text-xs font-black text-purple-900">אפשר להקשיב להקלטה. תמלול כבוי בגרסה הזו.</p>
+        <div className="p-4 rounded-3xl bg-cyan-50/70 border-2 border-cyan-200 text-right space-y-3">
+          <p className="text-xs font-black text-cyan-950">אפשר להקשיב להקלטה. תמלול כבוי בגרסה זו.</p>
           <audio className="w-full" controls src={recordingUrl} />
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={cancelRecording} className="px-4 py-3 rounded-2xl bg-white border-2 border-stone-200 text-xs font-black">
+          <div className="flex items-center gap-2.5">
+            <button type="button" onClick={cancelRecording} className="px-4 py-3 min-h-[48px] rounded-2xl bg-white border-2 border-slate-200 text-xs font-black bubbly-button cursor-pointer">
               הקלטה מחדש
             </button>
-            <button type="button" onClick={onSwitchToText} className="px-4 py-3 rounded-2xl bg-purple-700 text-white text-xs font-black">
+            <button type="button" onClick={onSwitchToText} className="px-4 py-3 min-h-[48px] rounded-2xl bg-teal-600 text-white text-xs font-black bubbly-button cursor-pointer">
               מעבר לכתיבה
             </button>
           </div>
@@ -280,7 +281,7 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
 
       {/* State 5: ERROR */}
       {voiceState === 'error' && (
-        <div className="p-4 rounded-3xl bg-rose-50 border-2 border-rose-200 text-rose-950 text-right space-y-3 animate-in fade-in">
+        <div className="p-4 rounded-3xl bg-rose-50 border-2 border-rose-200 text-rose-950 text-right space-y-3 animate-in fade-in duration-200">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
             <span className="font-black text-sm">
@@ -288,11 +289,11 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={startRecording}
-              className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl text-xs font-black shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 min-h-[48px] bg-rose-600 hover:bg-rose-700 text-white rounded-2xl text-xs font-black shadow-xs flex items-center gap-1.5 bubbly-button cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>לנסות שוב</span>
@@ -302,7 +303,7 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToText}
-                className="px-4 py-2.5 bg-white hover:bg-stone-100 text-stone-800 border-2 border-rose-200 rounded-2xl text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 min-h-[48px] bg-white hover:bg-slate-100 text-slate-800 border-2 border-rose-200 rounded-2xl text-xs font-black flex items-center gap-1.5 bubbly-button cursor-pointer"
               >
                 <span>עבור למקלדת ⌨️</span>
               </button>

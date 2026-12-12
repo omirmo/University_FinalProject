@@ -1,0 +1,3097 @@
+﻿=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\ChildInputCanvas.tsx ===
+import React, { useRef, useState, useEffect } from 'react';
+import {
+  RotateCcw,
+  Trash2,
+  Eraser,
+  Sparkles,
+  Loader2,
+  ArrowRight,
+} from 'lucide-react';
+
+interface ChildInputCanvasProps {
+  onSubmitDrawing: (base64Png: string) => void;
+  isLoading: boolean;
+  onBack?: () => void;
+}
+
+const PALETTE = [
+  { color: '#6D4C41', label: '׳©׳•׳§׳•׳׳“' },
+  { color: '#F43F5E', label: '׳×׳•׳×' },
+  { color: '#F59E0B', label: '׳׳ ׳’׳•' },
+  { color: '#10B981', label: '׳×׳₪׳•׳— ׳™׳¨׳•׳§' },
+  { color: '#FF6B4A', label: '׳×׳₪׳•׳– ׳§׳•׳¨׳' },
+  { color: '#0EA5E9', label: '׳˜׳•׳¨׳§׳™׳–' },
+  { color: '#8B5CF6', label: '׳¢׳ ׳‘׳™׳' },
+  { color: '#1E293B', label: '׳₪׳—׳' },
+];
+
+const BRUSH_SIZES = [
+  { size: 5, label: '׳“׳§' },
+  { size: 12, label: '׳‘׳™׳ ׳•׳ ׳™' },
+  { size: 22, label: '׳¢׳‘׳”' },
+];
+
+export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
+  onSubmitDrawing,
+  isLoading,
+  onBack,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [currentColor, setCurrentColor] = useState<string>('#6D4C41');
+  const [currentSize, setCurrentSize] = useState<number>(12);
+  const [isEraser, setIsEraser] = useState<boolean>(false);
+  const [isDrawing, setIsDrawing] = useState<boolean>(false);
+  const [history, setHistory] = useState<ImageData[]>([]);
+  const [hasDrawn, setHasDrawn] = useState<boolean>(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const initialData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    setHistory([initialData]);
+  }, []);
+
+  const getCanvasCoordinates = (
+    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
+  ) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+
+    if ('touches' in e) {
+      const touch = e.touches[0];
+      return {
+        x: (touch.clientX - rect.left) * scaleX,
+        y: (touch.clientY - rect.top) * scaleY,
+      };
+    } else {
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY,
+      };
+    }
+  };
+
+  const startDrawing = (
+    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
+  ) => {
+    e.preventDefault();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    setIsDrawing(true);
+    setHasDrawn(true);
+    const coords = getCanvasCoordinates(e);
+
+    ctx.beginPath();
+    ctx.moveTo(coords.x, coords.y);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = isEraser ? '#FFFFFF' : currentColor;
+    ctx.lineWidth = currentSize;
+  };
+
+  const draw = (
+    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
+  ) => {
+    if (!isDrawing) return;
+    e.preventDefault();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    const coords = getCanvasCoordinates(e);
+    ctx.lineTo(coords.x, coords.y);
+    ctx.stroke();
+  };
+
+  const stopDrawing = () => {
+    if (!isDrawing) return;
+    setIsDrawing(false);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    ctx.closePath();
+    const currentState = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    setHistory((prev) => [...prev.slice(-15), currentState]);
+  };
+
+  const handleUndo = () => {
+    if (history.length <= 1) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    const newHistory = [...history];
+    newHistory.pop();
+    const previousState = newHistory[newHistory.length - 1];
+    ctx.putImageData(previousState, 0, 0);
+    setHistory(newHistory);
+    if (newHistory.length <= 1) {
+      setHasDrawn(false);
+    }
+  };
+
+  const handleClear = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const clearedState = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    setHistory([clearedState]);
+    setHasDrawn(false);
+  };
+
+  const handleSubmit = () => {
+    const canvas = canvasRef.current;
+    if (!canvas || !hasDrawn) return;
+    const base64Png = canvas.toDataURL('image/png');
+    onSubmitDrawing(base64Png);
+  };
+
+  return (
+    <div className="bg-white rounded-[32px] border-3 border-slate-200 shadow-xl p-4 sm:p-6 flex flex-col items-center">
+      {/* Top Header */}
+      <div className="w-full flex items-center justify-between mb-4">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-black border-2 border-slate-200 bubbly-button cursor-pointer"
+          >
+            <ArrowRight className="w-4 h-4" />
+            <span>׳—׳–׳¨׳”</span>
+          </button>
+        )}
+
+        <div className="flex items-center gap-2">
+          <span className="text-2xl">נ¨</span>
+          <h2 className="font-black text-lg sm:text-xl text-slate-900">
+            ׳¦׳™׳™׳¨׳• ׳›׳׳!
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={history.length <= 1}
+            className="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none bubbly-button cursor-pointer"
+            title="׳‘׳™׳˜׳•׳ ׳₪׳¢׳•׳׳” ׳׳—׳¨׳•׳ ׳”"
+          >
+            <RotateCcw className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleClear}
+            disabled={!hasDrawn}
+            className="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-600 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none bubbly-button cursor-pointer"
+            title="׳׳—׳§ ׳”׳›׳"
+          >
+            <Trash2 className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Canvas Area */}
+      <div className="relative w-full max-w-md aspect-[4/3] rounded-3xl overflow-hidden border-3 border-slate-300 shadow-inner bg-white touch-none">
+        <canvas
+          ref={canvasRef}
+          width={600}
+          height={450}
+          onMouseDown={startDrawing}
+          onMouseMove={draw}
+          onMouseUp={stopDrawing}
+          onMouseLeave={stopDrawing}
+          onTouchStart={startDrawing}
+          onTouchMove={draw}
+          onTouchEnd={stopDrawing}
+          className="w-full h-full cursor-crosshair"
+        />
+
+        {!hasDrawn && (
+          <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-slate-400 gap-2">
+            <span className="text-4xl">נ–ן¸</span>
+            <span className="text-sm font-bold">׳¦׳™׳™׳¨׳• ׳׳” ׳©׳‘׳ ׳׳›׳</span>
+          </div>
+        )}
+      </div>
+
+      {/* Tools Toolbar: Colors & Eraser */}
+      <div className="w-full max-w-md mt-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 overflow-x-auto p-2 bg-slate-50 rounded-2xl border-2 border-slate-200">
+          <div className="flex items-center gap-2">
+            {PALETTE.map((p) => {
+              const isSelected = !isEraser && currentColor === p.color;
+              return (
+                <button
+                  key={p.color}
+                  type="button"
+                  onClick={() => {
+                    setCurrentColor(p.color);
+                    setIsEraser(false);
+                  }}
+                  className={`w-9 h-9 rounded-full transition-all duration-200 ease-out cursor-pointer shrink-0 ${
+                    isSelected
+                      ? 'scale-115 ring-3 ring-teal-500 ring-offset-2'
+                      : 'hover:scale-110'
+                  }`}
+                  style={{ backgroundColor: p.color }}
+                  title={p.label}
+                  aria-label={p.label}
+                />
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsEraser(!isEraser)}
+            className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center shrink-0 bubbly-button cursor-pointer ${
+              isEraser
+                ? 'bg-teal-600 text-white border-teal-700 shadow-xs'
+                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+            }`}
+            title="׳׳—׳§"
+            aria-label="׳׳—׳§"
+          >
+            <Eraser className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Brush Sizes */}
+        <div className="flex items-center justify-center gap-2.5">
+          {BRUSH_SIZES.map((b) => (
+            <button
+              key={b.size}
+              type="button"
+              onClick={() => setCurrentSize(b.size)}
+              className={`px-4 py-2 min-h-[44px] rounded-xl text-xs font-black bubbly-button cursor-pointer ${
+                currentSize === b.size
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Big Coral CTA Button (60px+ height) */}
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={!hasDrawn || isLoading}
+          className="w-full min-h-[60px] py-4 px-5 rounded-2xl bg-gradient-to-r from-[#FF6B4A] to-orange-500 hover:from-orange-600 hover:to-[#FF6B4A] text-white font-black text-lg shadow-lg shadow-orange-200 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2 bubbly-button cursor-pointer"
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>׳‘׳•׳“׳§...</span>
+            </>
+          ) : (
+            <>
+              <Sparkles className="w-5 h-5" />
+              <span>׳¡׳™׳™׳׳×׳™ ׳׳¦׳™׳™׳¨! נ€</span>
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\ChildInputText.tsx ===
+import React, { useState } from 'react';
+import { Send, Sparkles, ArrowRight } from 'lucide-react';
+
+interface ChildInputTextProps {
+  onSubmitText: (text: string) => void;
+  isLoading: boolean;
+  onBack?: () => void;
+}
+
+const QUICK_IDEAS = [
+  { label: '׳©׳•׳§׳•׳׳“', emoji: 'נ«' },
+  { label: '׳’׳׳™׳“׳”', emoji: 'נ¨' },
+  { label: "׳¦'׳™׳₪׳¡", emoji: 'נ' },
+  { label: '׳¢׳•׳’׳™׳•׳×', emoji: 'נ×' },
+  { label: '׳¡׳•׳›׳¨׳™׳•׳×', emoji: 'נ¬' },
+  { label: '׳׳¨׳˜׳™׳§', emoji: 'נ¦' },
+  { label: '׳₪׳™׳¦׳”', emoji: 'נ•' },
+  { label: '׳‘׳׳‘׳” / ׳‘׳™׳™׳’׳׳”', emoji: 'נ¥¨' },
+];
+
+export const ChildInputText: React.FC<ChildInputTextProps> = ({
+  onSubmitText,
+  isLoading,
+  onBack,
+}) => {
+  const [text, setText] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    onSubmitText(text.trim());
+  };
+
+  const handlePickIdea = (idea: string) => {
+    setText((prev) => (prev ? `${prev} ${idea}` : idea));
+  };
+
+  return (
+    <div className="bg-white rounded-[32px] border-3 border-teal-300 shadow-xl p-5 sm:p-6 text-right space-y-5">
+      {/* Top Header */}
+      <div className="flex items-center justify-between">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-2xl bg-teal-50 hover:bg-teal-100 text-teal-950 text-xs sm:text-sm font-black border-2 border-teal-200 bubbly-button cursor-pointer"
+          >
+            <ArrowRight className="w-4 h-4" />
+            <span>׳—׳–׳¨׳”</span>
+          </button>
+        )}
+
+        <div className="flex items-center gap-2">
+          <span className="text-2xl">גן¸</span>
+          <h2 className="font-black text-lg sm:text-xl text-slate-900">
+            ׳›׳×׳‘׳• ׳׳” ׳©׳‘׳ ׳׳›׳!
+          </h2>
+        </div>
+
+        <div className="w-12" />
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* High-Contrast Text Area */}
+        <div className="relative">
+          <textarea
+            rows={3}
+            maxLength={1000}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="׳׳׳©׳: ׳‘׳ ׳׳™ ׳©׳•׳§׳•׳׳“ ׳׳×׳•׳§, ׳׳• ׳¦'׳™׳₪׳¡ ׳׳׳•׳—..."
+            className="w-full px-4 py-3.5 rounded-2xl border-3 border-teal-200 focus:border-teal-500 focus:ring-4 focus:ring-teal-100 text-lg font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal resize-none transition-all duration-200 shadow-inner"
+            dir="rtl"
+          />
+        </div>
+
+        {/* Quick Clickable Chips */}
+        <div className="space-y-2.5">
+          <span className="block text-xs font-black text-slate-700">
+            ׳׳• ׳׳—׳¦׳• ׳¢׳ ׳×׳׳•׳ ׳”:
+          </span>
+          <div className="flex flex-wrap gap-2.5">
+            {QUICK_IDEAS.map((idea) => (
+              <button
+                key={idea.label}
+                type="button"
+                onClick={() => handlePickIdea(idea.label)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[48px] rounded-2xl bg-teal-50/80 hover:bg-teal-100 border-2 border-teal-200 text-sm font-black text-slate-900 shadow-2xs bubbly-button cursor-pointer"
+              >
+                <span className="text-lg">{idea.emoji}</span>
+                <span>{idea.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* High-Saturation Warm Coral CTA Button */}
+        <button
+          type="submit"
+          disabled={!text.trim() || isLoading}
+          className="w-full min-h-[60px] py-4 px-5 rounded-2xl bg-gradient-to-r from-[#FF6B4A] to-orange-500 hover:from-orange-600 hover:to-[#FF6B4A] text-white font-black text-lg shadow-lg shadow-orange-200 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2 bubbly-button cursor-pointer"
+        >
+          <Sparkles className="w-5 h-5" />
+          <span>׳¡׳™׳™׳׳×׳™ ׳׳›׳×׳•׳‘! נ€</span>
+          <Send className="w-4 h-4 rotate-180" />
+        </button>
+      </form>
+    </div>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\ChildInputVoice.tsx ===
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  Mic,
+  Square,
+  RotateCcw,
+  ArrowRight,
+  AlertCircle,
+  Keyboard,
+} from 'lucide-react';
+
+interface ChildInputVoiceProps {
+  onBack?: () => void;
+  onSwitchToText?: () => void;
+}
+
+type VoiceState = 'ready' | 'recording' | 'playback' | 'error';
+
+export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
+  onBack,
+  onSwitchToText,
+}) => {
+  const [voiceState, setVoiceState] = useState<VoiceState>('ready');
+  const [recordingUrl, setRecordingUrl] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [audioLevel, setAudioLevel] = useState(0);
+
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const timerIntervalRef = useRef<number | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+    };
+  }, [recordingUrl]);
+
+  useEffect(() => {
+    return () => {
+      cancelActiveRecorder();
+      cleanupAudioStream();
+      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+    };
+  }, []);
+
+  const cleanupAudioStream = () => {
+    if (animationFrameRef.current !== null) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+    if (audioContextRef.current) {
+      void audioContextRef.current.close().catch(() => {});
+      audioContextRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    }
+  };
+
+  const cancelActiveRecorder = () => {
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.onstop = null;
+      recorder.stop();
+    }
+  };
+
+  const startRecording = async () => {
+    setErrorMessage(null);
+    setRecordingUrl('');
+    audioChunksRef.current = [];
+    setRecordingSeconds(0);
+
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setVoiceState('error');
+      setErrorMessage('׳”׳“׳₪׳“׳₪׳ ׳׳™׳ ׳• ׳×׳•׳׳ ׳‘׳”׳§׳׳˜׳”. ׳ ׳¡׳• ׳׳”׳§׳׳™׳“ ׳‘׳׳§׳׳“׳×.');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
+      mediaStreamRef.current = stream;
+
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          const audioCtx = new AudioCtx();
+          audioContextRef.current = audioCtx;
+          const source = audioCtx.createMediaStreamSource(stream);
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 64;
+          source.connect(analyser);
+
+          const dataArray = new Uint8Array(analyser.frequencyBinCount);
+          const updateVolume = () => {
+            analyser.getByteFrequencyData(dataArray);
+            const sum = dataArray.reduce((acc, val) => acc + val, 0);
+            const avg = sum / dataArray.length;
+            setAudioLevel(Math.min(100, Math.round((avg / 128) * 100)));
+            animationFrameRef.current = requestAnimationFrame(updateVolume);
+          };
+          updateVolume();
+        }
+      } catch (e) {}
+
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
+        .find((type) => MediaRecorder.isTypeSupported(type));
+      const mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      mediaRecorderRef.current = mediaRecorder;
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = () => {
+        cleanupAudioStream();
+        setAudioLevel(0);
+        const audioBlob = new Blob(audioChunksRef.current, { type: mediaRecorder.mimeType });
+        if (!audioBlob.size) {
+          setVoiceState('error');
+          setErrorMessage('׳׳ ׳ ׳§׳׳˜ ׳©׳׳¢. ׳‘׳•׳׳• ׳ ׳ ׳¡׳” ׳©׳•׳‘!');
+          return;
+        }
+        setRecordingUrl(URL.createObjectURL(audioBlob));
+        setVoiceState('playback');
+      };
+
+      mediaRecorder.start(250);
+      setVoiceState('recording');
+
+      timerIntervalRef.current = window.setInterval(() => {
+        setRecordingSeconds((prev) => prev + 1);
+      }, 1000);
+    } catch (err: unknown) {
+      cleanupAudioStream();
+      setVoiceState('error');
+      setErrorMessage('׳™׳© ׳׳׳©׳¨ ׳’׳™׳©׳” ׳׳׳™׳§׳¨׳•׳₪׳•׳ ׳‘׳“׳₪׳“׳₪׳ ׳›׳“׳™ ׳׳”׳§׳׳™׳˜.');
+    }
+  };
+
+  const stopRecording = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+  };
+
+  const cancelRecording = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+    cancelActiveRecorder();
+    cleanupAudioStream();
+    setRecordingUrl('');
+    audioChunksRef.current = [];
+    setAudioLevel(0);
+    setRecordingSeconds(0);
+    setVoiceState('ready');
+    setErrorMessage(null);
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div className="bg-white rounded-[32px] border-3 border-cyan-300 shadow-xl p-5 sm:p-6 text-center space-y-5">
+      {/* Top Header */}
+      <div className="flex items-center justify-between">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-2xl bg-cyan-50 hover:bg-cyan-100 text-cyan-950 text-xs sm:text-sm font-black border-2 border-cyan-200 bubbly-button cursor-pointer"
+          >
+            <ArrowRight className="w-4 h-4" />
+            <span>׳—׳–׳¨׳”</span>
+          </button>
+        )}
+
+        <div className="flex items-center gap-2">
+          <span className="text-2xl">נ™ן¸</span>
+          <h2 className="font-black text-lg sm:text-xl text-slate-900">
+            ׳“׳‘׳¨׳• ׳‘׳§׳•׳!
+          </h2>
+        </div>
+
+        {onSwitchToText ? (
+          <button
+            type="button"
+            onClick={onSwitchToText}
+            className="w-12 h-12 rounded-2xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border-2 border-cyan-200 flex items-center justify-center bubbly-button cursor-pointer"
+            title="׳׳¢׳‘׳¨ ׳׳›׳×׳™׳‘׳”"
+          >
+            <Keyboard className="w-5 h-5" />
+          </button>
+        ) : (
+          <div className="w-12" />
+        )}
+      </div>
+
+      {/* State 1: READY (Zero idle looping animation per 80/20 rule) */}
+      {voiceState === 'ready' && (
+        <div className="py-6 flex flex-col items-center justify-center space-y-4">
+          <button
+            type="button"
+            onClick={startRecording}
+            className="group relative w-36 h-36 rounded-full bg-gradient-to-tr from-[#FF6B4A] to-orange-500 hover:from-orange-600 hover:to-[#FF6B4A] text-white flex flex-col items-center justify-center shadow-xl shadow-orange-200 bubbly-button cursor-pointer"
+            aria-label="׳”׳×׳—׳ ׳”׳§׳׳˜׳”"
+          >
+            <Mic className="w-14 h-14 group-hover:scale-105 transition-transform duration-200" />
+            <span className="text-sm font-black mt-1">׳׳—׳¦׳• ׳•׳“׳‘׳¨׳•</span>
+          </button>
+        </div>
+      )}
+
+      {/* State 2: RECORDING (Active status feedback pulse) */}
+      {voiceState === 'recording' && (
+        <div className="py-6 flex flex-col items-center justify-center space-y-5 animate-in fade-in duration-200">
+          <div
+            className="relative w-36 h-36 rounded-full bg-rose-500 text-white flex flex-col items-center justify-center shadow-xl shadow-rose-200 transition-all duration-150"
+            style={{
+              boxShadow: `0 0 0 ${Math.max(10, audioLevel / 2.2)}px rgba(244, 63, 94, 0.25)`,
+            }}
+          >
+            <Mic className="w-12 h-12 animate-pulse" />
+            <span className="text-base font-black mt-1">{formatTime(recordingSeconds)}</span>
+          </div>
+
+          <div className="flex items-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={cancelRecording}
+              className="px-5 py-3 min-h-[52px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-black bubbly-button cursor-pointer"
+            >
+              ׳‘׳™׳˜׳•׳
+            </button>
+
+            <button
+              type="button"
+              onClick={stopRecording}
+              className="px-6 py-3 min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-md shadow-emerald-200 flex items-center gap-2 bubbly-button cursor-pointer"
+            >
+              <Square className="w-4 h-4 fill-current" />
+              <span>׳¡׳™׳™׳׳×׳™ ׳׳“׳‘׳¨!</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {voiceState === 'playback' && (
+        <div className="p-4 rounded-3xl bg-cyan-50/70 border-2 border-cyan-200 text-right space-y-3">
+          <p className="text-xs font-black text-cyan-950">׳׳₪׳©׳¨ ׳׳”׳§׳©׳™׳‘ ׳׳”׳§׳׳˜׳”. ׳×׳׳׳•׳ ׳›׳‘׳•׳™ ׳‘׳’׳¨׳¡׳” ׳–׳•.</p>
+          <audio className="w-full" controls src={recordingUrl} />
+          <div className="flex items-center gap-2.5">
+            <button type="button" onClick={cancelRecording} className="px-4 py-3 min-h-[48px] rounded-2xl bg-white border-2 border-slate-200 text-xs font-black bubbly-button cursor-pointer">
+              ׳”׳§׳׳˜׳” ׳׳—׳“׳©
+            </button>
+            <button type="button" onClick={onSwitchToText} className="px-4 py-3 min-h-[48px] rounded-2xl bg-teal-600 text-white text-xs font-black bubbly-button cursor-pointer">
+              ׳׳¢׳‘׳¨ ׳׳›׳×׳™׳‘׳”
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* State 5: ERROR */}
+      {voiceState === 'error' && (
+        <div className="p-4 rounded-3xl bg-rose-50 border-2 border-rose-200 text-rose-950 text-right space-y-3 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+            <span className="font-black text-sm">
+              {errorMessage || '׳׳ ׳”׳¦׳׳—׳ ׳• ׳׳”׳§׳׳™׳˜'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={startRecording}
+              className="px-4 py-2.5 min-h-[48px] bg-rose-600 hover:bg-rose-700 text-white rounded-2xl text-xs font-black shadow-xs flex items-center gap-1.5 bubbly-button cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>׳׳ ׳¡׳•׳× ׳©׳•׳‘</span>
+            </button>
+
+            {onSwitchToText && (
+              <button
+                type="button"
+                onClick={onSwitchToText}
+                className="px-4 py-2.5 min-h-[48px] bg-white hover:bg-slate-100 text-slate-800 border-2 border-rose-200 rounded-2xl text-xs font-black flex items-center gap-1.5 bubbly-button cursor-pointer"
+              >
+                <span>׳¢׳‘׳•׳¨ ׳׳׳§׳׳“׳× ג¨ן¸</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\DrawingSuggestionsScreen.tsx ===
+import React, { useState } from 'react';
+import {
+  Sparkles,
+  ArrowRight,
+  Check,
+  Home,
+  ShieldCheck,
+} from 'lucide-react';
+import { ParentFoodDetailModal } from './ParentFoodDetailModal';
+
+interface DrawingSuggestionsScreenProps {
+  drawingImageBase64?: string | null;
+  onSelectSuggestion: (itemTitle: string) => void;
+  onBackToDraw: () => void;
+  onGoHome: () => void;
+}
+
+interface SimulatedSuggestion {
+  id: string;
+  title: string;
+  subtitle: string;
+  emoji: string;
+  gradient: string;
+  tag: string;
+  badgeColor: string;
+  caloriesHint: string;
+}
+
+const SUGGESTIONS: SimulatedSuggestion[] = [
+  {
+    id: 'peanut-butter',
+    title: '׳₪׳¨׳•׳¡׳” ׳¢׳ ׳׳׳¨׳— ׳—׳׳׳× ׳‘׳•׳˜׳ ׳™׳',
+    subtitle: '׳§׳¨׳׳™, ׳¢׳©׳™׳¨ ׳‘׳—׳׳‘׳•׳ ׳•׳׳©׳‘׳™׳¢',
+    emoji: 'נ¥נ',
+    gradient: 'from-[#FF6B4A] to-orange-500',
+    tag: '׳—׳׳‘׳•׳ ׳•׳׳ ׳¨׳’׳™׳”',
+    badgeColor: 'bg-orange-100 text-orange-950 border-orange-300',
+    caloriesHint: '195 ׳§׳§"׳',
+  },
+  {
+    id: 'jam',
+    title: '׳₪׳¨׳•׳¡׳” ׳¢׳ ׳¨׳™׳‘׳”',
+    subtitle: '׳׳×׳•׳§׳”, ׳₪׳™׳¨׳•׳×׳™׳× ׳•׳׳¨׳¢׳ ׳ ׳×',
+    emoji: 'נ“נ',
+    gradient: 'from-rose-500 to-pink-500',
+    tag: '׳׳×׳•׳§ ׳•׳₪׳™׳¨׳•׳×׳™',
+    badgeColor: 'bg-rose-100 text-rose-950 border-rose-300',
+    caloriesHint: '138 ׳§׳§"׳',
+  },
+  {
+    id: 'silan',
+    title: '׳₪׳¨׳•׳¡׳” ׳¢׳ ׳¡׳™׳׳׳',
+    subtitle: '׳׳×׳™׳§׳•׳× ׳˜׳‘׳¢׳™׳× ׳•׳׳₪׳ ׳§׳× ׳׳×׳׳¨׳™׳',
+    emoji: 'נ¯נ',
+    gradient: 'from-teal-500 to-emerald-500',
+    tag: '׳¡׳•׳›׳¨ ׳₪׳™׳¨׳•׳× ׳˜׳‘׳¢׳™',
+    badgeColor: 'bg-teal-100 text-teal-950 border-teal-300',
+    caloriesHint: '152 ׳§׳§"׳',
+  },
+];
+
+export const DrawingSuggestionsScreen: React.FC<DrawingSuggestionsScreenProps> = ({
+  drawingImageBase64,
+  onSelectSuggestion,
+  onBackToDraw,
+  onGoHome,
+}) => {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [activeParentInfoId, setActiveParentInfoId] = useState<string | null>(null);
+
+  const handlePick = (item: SimulatedSuggestion) => {
+    setSelectedId(item.id);
+    setTimeout(() => {
+      onSelectSuggestion(item.title);
+    }, 550);
+  };
+
+  return (
+    <div className="space-y-5 animate-in fade-in duration-200 text-center" dir="rtl">
+      {/* Top Navigation Bar */}
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBackToDraw}
+          className="flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs sm:text-sm font-black border-2 border-slate-200 bubbly-button cursor-pointer"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>׳—׳–׳¨׳” ׳׳¦׳™׳•׳¨ נ¨</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onGoHome}
+          className="flex items-center gap-1.5 px-4 py-2 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-black border-2 border-slate-200 bubbly-button cursor-pointer"
+        >
+          <Home className="w-4 h-4" />
+          <span>׳“׳£ ׳”׳‘׳™׳×</span>
+        </button>
+      </div>
+
+      {/* Modern Header & Drawing Preview */}
+      <div className="bg-gradient-to-br from-teal-600 via-cyan-600 to-teal-700 rounded-[32px] p-5 text-white shadow-xl shadow-teal-200/50 relative overflow-hidden">
+        <div className="relative z-10 flex flex-col items-center justify-center space-y-3">
+          {drawingImageBase64 && (
+            <div className="p-1.5 bg-white rounded-2xl shadow-md border-2 border-teal-200 inline-block">
+              <img
+                src={drawingImageBase64}
+                alt="׳”׳¦׳™׳•׳¨ ׳©׳׳"
+                className="w-20 h-16 sm:w-24 sm:h-20 object-contain rounded-xl bg-white"
+              />
+            </div>
+          )}
+
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-black mb-1">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>׳”׳¦׳™׳•׳¨ ׳©׳׳›׳ ׳׳¢׳•׳¨׳¨ ׳×׳™׳׳‘׳•׳!</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight">
+              ׳׳” ׳×׳¨׳¦׳• ׳׳ ׳©׳ ׳© ׳¢׳›׳©׳™׳•?
+            </h1>
+            <p className="text-xs text-cyan-100 font-bold mt-0.5">
+              ׳׳—׳¦׳• ׳¢׳ ׳”׳”׳¦׳¢׳”, ׳׳• ׳¢׳ ׳›׳₪׳×׳•׳¨ ׳³׳׳™׳“׳¢ ׳׳”׳•׳¨׳™׳׳³ ׳׳₪׳¨׳˜׳™׳
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* THREE SUGGESTIONS CARDS WITH 35ms STAGGERED REVEAL */}
+      <div className="space-y-3.5 pt-1">
+        {SUGGESTIONS.map((item, idx) => {
+          const isChosen = selectedId === item.id;
+          return (
+            <div
+              key={item.id}
+              style={{ animationDelay: `${idx * 35}ms` }}
+              className={`animate-stagger-in group relative w-full p-4 sm:p-5 rounded-[28px] border-3 text-right flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md bubbly-button overflow-hidden ${
+                isChosen
+                  ? 'bg-emerald-50 border-emerald-500 ring-4 ring-emerald-200'
+                  : 'bg-white hover:bg-slate-50/70 border-slate-200 hover:border-teal-400'
+              }`}
+            >
+              {/* Clickable Food Info */}
+              <div
+                onClick={() => handlePick(item)}
+                className="flex items-center gap-3.5 sm:gap-4 flex-1 cursor-pointer"
+                title={`׳‘׳—׳™׳¨׳” ׳‘${item.title}`}
+              >
+                <div
+                  className={`w-15 h-15 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr ${item.gradient} text-white flex items-center justify-center text-2xl sm:text-3xl shadow-md shrink-0`}
+                >
+                  {isChosen ? (
+                    <Check className="w-8 h-8 text-white stroke-[3]" />
+                  ) : (
+                    item.emoji
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span className="text-base sm:text-lg font-black text-slate-900 group-hover:text-teal-700 transition-colors duration-200">
+                      {item.title}
+                    </span>
+                    <span
+                      className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${item.badgeColor}`}
+                    >
+                      {item.tag}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 font-bold">
+                    {item.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              {/* Action Controls */}
+              <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveParentInfoId(item.id);
+                  }}
+                  className="flex items-center gap-1.5 px-3.5 py-2.5 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-300 text-xs font-black bubbly-button cursor-pointer shrink-0"
+                  title={`׳׳™׳“׳¢ ׳׳”׳•׳¨׳™׳ ׳¢׳ ${item.title}`}
+                >
+                  <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
+                  <span>׳׳™׳“׳¢ ׳׳”׳•׳¨׳™׳</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handlePick(item)}
+                  className={`px-4 py-2.5 min-h-[48px] rounded-2xl font-black text-xs sm:text-sm flex items-center gap-1 cursor-pointer bubbly-button ${
+                    isChosen
+                      ? 'bg-emerald-600 text-white shadow-md'
+                      : 'bg-[#FF6B4A] hover:bg-orange-600 text-white shadow-xs'
+                  }`}
+                >
+                  <span>{isChosen ? '׳ ׳‘׳—׳¨! ג“' : '׳‘׳—׳™׳¨׳”'}</span>
+                  {!isChosen && <span>ג†</span>}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Success Toast */}
+      {selectedId && (
+        <div className="p-3.5 rounded-2xl bg-emerald-600 text-white font-black text-sm shadow-lg shadow-emerald-200/50 animate-in fade-in duration-200 flex items-center justify-center gap-2">
+          <span>נ˜‹</span>
+          <span>׳‘׳—׳™׳¨׳” ׳׳¢׳•׳׳”! ׳—׳•׳–׳¨׳™׳ ׳׳“׳£ ׳”׳‘׳™׳×...</span>
+        </div>
+      )}
+
+      <ParentFoodDetailModal
+        foodId={activeParentInfoId}
+        onClose={() => setActiveParentInfoId(null)}
+        onSelectForChild={(title) => {
+          setActiveParentInfoId(null);
+          onSelectSuggestion(title);
+        }}
+      />
+    </div>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\Header.tsx ===
+import React from 'react';
+import { Sparkles, Lock } from 'lucide-react';
+
+interface HeaderProps {
+  activeMode: 'child' | 'parent';
+  onOpenParentArea: () => void;
+  onExitParentArea: () => void;
+  onGoHome: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  activeMode,
+  onOpenParentArea,
+  onExitParentArea,
+  onGoHome,
+}) => {
+  return (
+    <header className="sticky top-0 z-40 bg-[#FFFDF7]/95 backdrop-blur-md border-b-2 border-slate-200/90 shadow-xs">
+      <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        {/* Brand / Logo Button - Always redirects to Home */}
+        <button
+          onClick={onGoHome}
+          className="flex items-center gap-3 group text-right focus:outline-hidden shrink-0 cursor-pointer bubbly-button min-h-[48px]"
+          title="׳—׳–׳¨׳” ׳׳“׳£ ׳”׳‘׳™׳×"
+          aria-label="׳—׳–׳¨׳” ׳׳“׳£ ׳”׳‘׳™׳× ׳©׳ YumWise"
+        >
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF6B4A] to-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-200/80 group-hover:rotate-3 transition-transform duration-200 ease-out">
+            <Sparkles className="w-6 h-6" />
+          </div>
+          <div>
+            <span className="font-black text-xl sm:text-2xl tracking-tight text-slate-900 group-hover:text-[#FF6B4A] transition-colors duration-200">
+              YumWise
+            </span>
+          </div>
+        </button>
+
+        {/* Parents Area Toggle */}
+        <div className="flex items-center">
+          {activeMode === 'parent' ? (
+            <button
+              onClick={onExitParentArea}
+              className="flex items-center gap-2 px-4 py-2.5 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs sm:text-sm font-black border-2 border-slate-300 bubbly-button cursor-pointer"
+              title="׳—׳–׳¨׳” ׳׳׳¡׳ ׳™׳׳“׳™׳"
+            >
+              <span>נ§’</span>
+              <span>׳—׳–׳¨׳” ׳׳™׳׳“׳™׳</span>
+            </button>
+          ) : (
+            <button
+              onClick={onOpenParentArea}
+              className="flex items-center gap-2 px-4 py-2.5 min-h-[48px] rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-black shadow-md shadow-slate-300/60 bubbly-button cursor-pointer"
+              title="׳›׳ ׳™׳¡׳” ׳׳׳–׳•׳¨ ׳”׳•׳¨׳™׳ (׳“׳¨׳•׳© ׳§׳•׳“)"
+              aria-label="׳›׳ ׳™׳¡׳” ׳׳׳–׳•׳¨ ׳”׳•׳¨׳™׳"
+            >
+              <Lock className="w-4 h-4 text-teal-400" />
+              <span>׳׳–׳•׳¨ ׳”׳•׳¨׳™׳</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\ParentAreaView.tsx ===
+import React, { useState } from 'react';
+import {
+  ShieldAlert,
+  ArrowRight,
+  User,
+  Plus,
+  Trash2,
+  Sliders,
+  CheckCircle2,
+  AlertTriangle,
+  Heart,
+  Database,
+  ChefHat,
+  Info,
+  Sparkles,
+} from 'lucide-react';
+import { AllergenId, ChildProfile, SuggestionItem } from '../types';
+import { ALLERGENS_LIST, DEMO_PROFILES } from '../data/foodCatalog';
+
+interface ParentAreaViewProps {
+  currentProfile: ChildProfile;
+  onUpdateProfile: (profile: ChildProfile) => void;
+  suggestionCount: number;
+  onUpdateSuggestionCount: (count: number) => void;
+  parentNote: string;
+  onUpdateParentNote: (note: string) => void;
+  approvedSuggestions: SuggestionItem[];
+  onToggleApproval: (suggestionId: string) => void;
+  onBackToChild: () => void;
+  onOpenInfoModal: () => void;
+}
+
+export const ParentAreaView: React.FC<ParentAreaViewProps> = ({
+  currentProfile,
+  onUpdateProfile,
+  suggestionCount,
+  onUpdateSuggestionCount,
+  parentNote,
+  onUpdateParentNote,
+  approvedSuggestions,
+  onToggleApproval,
+  onBackToChild,
+  onOpenInfoModal,
+}) => {
+  const [profileDraft, setProfileDraft] = useState<ChildProfile>({ ...currentProfile });
+  const [newRestriction, setNewRestriction] = useState('');
+  const [showSavedToast, setShowSavedToast] = useState(false);
+
+  const toggleAllergen = (id: AllergenId) => {
+    const exists = profileDraft.allergens.includes(id);
+    const updated = {
+      ...profileDraft,
+      allergens: exists
+        ? profileDraft.allergens.filter((a) => a !== id)
+        : [...profileDraft.allergens, id],
+    };
+    setProfileDraft(updated);
+    onUpdateProfile(updated);
+  };
+
+  const handleAddRestriction = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newRestriction.trim()) return;
+    const updated = {
+      ...profileDraft,
+      customDietaryRestrictions: [
+        ...(profileDraft.customDietaryRestrictions || []),
+        newRestriction.trim(),
+      ],
+    };
+    setProfileDraft(updated);
+    onUpdateProfile(updated);
+    setNewRestriction('');
+  };
+
+  const handleRemoveRestriction = (index: number) => {
+    const updated = {
+      ...profileDraft,
+      customDietaryRestrictions: profileDraft.customDietaryRestrictions.filter(
+        (_, i) => i !== index
+      ),
+    };
+    setProfileDraft(updated);
+    onUpdateProfile(updated);
+  };
+
+  const handleSelectDemoProfile = (demo: ChildProfile) => {
+    setProfileDraft({ ...demo });
+    onUpdateProfile({ ...demo });
+    triggerSaveToast();
+  };
+
+  const triggerSaveToast = () => {
+    setShowSavedToast(true);
+    setTimeout(() => setShowSavedToast(false), 2000);
+  };
+
+  const handleSaveAndReturn = () => {
+    onUpdateProfile(profileDraft);
+    triggerSaveToast();
+    setTimeout(() => {
+      onBackToChild();
+    }, 400);
+  };
+
+  return (
+    <div className="space-y-6 text-right animate-in fade-in duration-200" dir="rtl">
+      {/* Top Navigation Banner */}
+      <div className="bg-stone-900 text-white rounded-3xl p-5 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-2xl shadow-md shadow-amber-500/20">
+            נ›¡ן¸
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-black tracking-tight">׳׳–׳•׳¨ ׳”׳•׳¨׳™׳ ׳•׳‘׳§׳¨׳× ׳‘׳˜׳™׳—׳•׳×</h1>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-300 border border-amber-400/40">
+                ׳₪׳¢׳™׳
+              </span>
+            </div>
+            <p className="text-xs text-stone-300">
+              ׳ ׳™׳”׳•׳ ׳₪׳¨׳•׳₪׳™׳ ׳”׳™׳׳“, ׳”׳’׳“׳¨׳•׳× ׳׳׳¨׳’׳™׳” ׳׳—׳׳™׳¨׳•׳×, ׳•׳‘׳§׳¨׳× ׳”׳׳׳¦׳•׳× ׳׳–׳•׳
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onBackToChild}
+          className="self-stretch sm:self-auto px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-95"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>׳—׳–׳¨׳” ׳׳׳¡׳ ׳”׳™׳׳“ נ§’</span>
+        </button>
+      </div>
+
+      {/* Save Notification Toast */}
+      {showSavedToast && (
+        <div className="p-3 bg-emerald-500 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-md animate-in fade-in duration-200">
+          <CheckCircle2 className="w-4 h-4" />
+          ׳›׳ ׳”׳”׳’׳“׳¨׳•׳× ׳•׳”׳©׳™׳ ׳•׳™׳™׳ ׳ ׳©׳׳¨׳• ׳‘׳”׳¦׳׳—׳” ׳•׳¢׳•׳“׳›׳ ׳• ׳‘׳׳₪׳׳™׳§׳¦׳™׳”!
+        </div>
+      )}
+
+      {/* Section 1: Child Profile & Demo Profiles */}
+      <div className="bg-white rounded-3xl border border-amber-200 p-5 shadow-sm space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <User className="w-5 h-5 text-amber-600" />
+            <h2 className="text-base font-extrabold text-stone-900">׳₪׳¨׳•׳₪׳™׳ ׳”׳™׳׳“/׳”</h2>
+          </div>
+          <span className="text-xs text-stone-500 font-medium">
+            ׳”׳—׳׳₪׳” ׳׳”׳™׳¨׳” ׳‘׳™׳ ׳₪׳¨׳•׳₪׳™׳׳™ ׳“׳׳•:
+          </span>
+        </div>
+
+        {/* Demo Profiles Bar */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {DEMO_PROFILES.map((dp) => {
+            const isSelected = profileDraft.id === dp.id;
+            return (
+              <button
+                key={dp.id}
+                type="button"
+                onClick={() => handleSelectDemoProfile(dp)}
+                className={`p-3 rounded-2xl border text-right transition-all flex flex-col justify-between ${
+                  isSelected
+                    ? 'bg-amber-500 text-white border-amber-600 shadow-md ring-2 ring-amber-300'
+                    : 'bg-stone-50 hover:bg-amber-50/60 border-stone-200 text-stone-800'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1">
+                  <span className="text-2xl">{dp.avatar}</span>
+                  {isSelected && <CheckCircle2 className="w-4 h-4 text-white" />}
+                </div>
+                <div>
+                  <div className="font-extrabold text-sm">{dp.name}</div>
+                  <div
+                    className={`text-[11px] ${
+                      isSelected ? 'text-amber-100' : 'text-stone-500'
+                    }`}
+                  >
+                    ׳’׳™׳ {dp.age} ג€¢{' '}
+                    {dp.allergens.length > 0
+                      ? `${dp.allergens.length} ׳׳׳¨׳’׳™׳•׳×`
+                      : '׳׳׳ ׳׳׳¨׳’׳™׳”'}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Edit Current Profile Details */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-stone-100">
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              ׳©׳ ׳”׳™׳׳“/׳”
+            </label>
+            <input
+              type="text"
+              value={profileDraft.name}
+              onChange={(e) => {
+                const updated = { ...profileDraft, name: e.target.value };
+                setProfileDraft(updated);
+                onUpdateProfile(updated);
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-stone-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 text-sm font-semibold text-stone-800"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              ׳’׳™׳
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={18}
+              value={profileDraft.age || ''}
+              onChange={(e) => {
+                const updated = {
+                  ...profileDraft,
+                  age: parseInt(e.target.value, 10) || 0,
+                };
+                setProfileDraft(updated);
+                onUpdateProfile(updated);
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-stone-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 text-sm font-semibold text-stone-800"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              ׳׳™׳™׳§׳•׳ / ׳“׳׳•׳×
+            </label>
+            <div className="flex gap-1.5">
+              {['נ‘§', 'נ‘¦', 'נ§’', 'נ‘¶', 'נ¦¸', 'נ¨', 'נ'].map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={() => {
+                    const updated = { ...profileDraft, avatar: emoji };
+                    setProfileDraft(updated);
+                    onUpdateProfile(updated);
+                  }}
+                  className={`w-9 h-9 rounded-xl text-lg flex items-center justify-center transition-all ${
+                    profileDraft.avatar === emoji
+                      ? 'bg-amber-100 border-2 border-amber-500 scale-105'
+                      : 'bg-stone-50 border border-stone-200 hover:bg-stone-100'
+                  }`}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Section 2: Allergies & Dietary Restrictions */}
+      <div className="bg-white rounded-3xl border border-amber-200 p-5 shadow-sm space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 text-rose-500" />
+            <div>
+              <h2 className="text-base font-extrabold text-stone-900">
+                ׳ ׳™׳”׳•׳ ׳׳׳¨׳’׳™׳•׳× ׳•׳׳’׳‘׳׳•׳× ׳×׳–׳•׳ ׳”
+              </h2>
+              <p className="text-xs text-stone-500">
+                ׳¡׳™׳ ׳•׳ ׳׳•׳—׳׳˜ ׳©׳ ׳›׳ ׳׳׳›׳ ׳”׳׳›׳™׳ ׳׳• ׳¢׳׳•׳ ׳׳”׳›׳™׳ ׳¨׳›׳™׳‘׳™׳ ׳׳׳• ׳˜׳¨׳ ׳”׳¦׳’׳× ׳”׳”׳׳׳¦׳•׳×
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
+            {profileDraft.allergens.length} ׳׳׳¨׳’׳™׳•׳× ׳׳•׳—׳¨׳’׳•׳×
+          </span>
+        </div>
+
+        {/* 9 Standard Allergens Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {ALLERGENS_LIST.map((allergen) => {
+            const isChecked = profileDraft.allergens.includes(allergen.id);
+            return (
+              <button
+                key={allergen.id}
+                type="button"
+                onClick={() => toggleAllergen(allergen.id)}
+                className={`flex items-start gap-2.5 p-3 rounded-2xl border text-right transition-all ${
+                  isChecked
+                    ? 'bg-rose-50 border-rose-300 text-rose-950 font-bold shadow-2xs'
+                    : 'bg-stone-50/70 hover:bg-stone-100 border-stone-200 text-stone-700'
+                }`}
+              >
+                <div
+                  className={`w-5 h-5 mt-0.5 rounded-lg flex items-center justify-center border shrink-0 transition-colors ${
+                    isChecked
+                      ? 'bg-rose-500 border-rose-600 text-white'
+                      : 'border-stone-300 bg-white'
+                  }`}
+                >
+                  {isChecked && <CheckCircle2 className="w-3.5 h-3.5" />}
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold">{allergen.labelHe}</div>
+                  <div className="text-[10px] text-stone-500 leading-tight">
+                    {allergen.descriptionHe}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Custom Restrictions */}
+        <div className="pt-2 border-t border-stone-100 space-y-2">
+          <label className="block text-xs font-bold text-stone-800">
+            ׳”׳’׳‘׳׳•׳× ׳×׳–׳•׳ ׳×׳™׳•׳× ׳ ׳•׳¡׳₪׳•׳× (׳›׳’׳•׳ ׳”׳™׳׳ ׳¢׳•׳× ׳׳¡׳•׳›׳¨ ׳׳¢׳•׳‘׳“, ׳¦׳׳—׳•׳ ׳™, ׳›׳©׳¨):
+          </label>
+          <form onSubmit={handleAddRestriction} className="flex gap-2">
+            <input
+              type="text"
+              placeholder="׳׳׳©׳: ׳׳׳ ׳¡׳•׳›׳¨ ׳׳‘׳, ׳׳׳ ׳¦׳‘׳¢׳™ ׳׳׳›׳ ׳׳׳׳›׳•׳×׳™׳™׳..."
+              value={newRestriction}
+              onChange={(e) => setNewRestriction(e.target.value)}
+              className="flex-1 px-3 py-2 text-xs rounded-xl border border-stone-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold rounded-xl flex items-center gap-1 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              ׳”׳•׳¡׳£ ׳”׳’׳‘׳׳”
+            </button>
+          </form>
+
+          {profileDraft.customDietaryRestrictions &&
+            profileDraft.customDietaryRestrictions.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {profileDraft.customDietaryRestrictions.map((item, idx) => (
+                  <span
+                    key={idx}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900"
+                  >
+                    {item}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveRestriction(idx)}
+                      className="text-amber-500 hover:text-rose-600"
+                      title="׳”׳¡׳¨"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+        </div>
+      </div>
+
+      {/* Section 3: Recommendation Settings & Parent Context Note */}
+      <div className="bg-white rounded-3xl border border-amber-200 p-5 shadow-sm space-y-4">
+        <div className="flex items-center gap-2">
+          <Sliders className="w-5 h-5 text-amber-600" />
+          <div>
+            <h2 className="text-base font-extrabold text-stone-900">
+              ׳”׳’׳“׳¨׳•׳× ׳‘׳§׳©׳” ׳•׳”׳×׳׳׳× ׳—׳׳•׳₪׳•׳×
+            </h2>
+            <p className="text-xs text-stone-500">
+              ׳”׳×׳׳׳× ׳׳¡׳₪׳¨ ׳”׳—׳׳•׳₪׳•׳× ׳”׳׳•׳¦׳’׳•׳× ׳•׳”׳¢׳¨׳× ׳”׳§׳©׳¨ ׳§׳‘׳•׳¢׳” ׳׳‘׳§׳©׳•׳× ׳”׳™׳׳“
+            </p>
+          </div>
+        </div>
+
+        {/* Suggestion Count Stepper */}
+        <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-center justify-between gap-4">
+          <div>
+            <span className="font-extrabold text-xs text-stone-900 block">
+              ׳׳¡׳₪׳¨ ׳—׳׳•׳₪׳•׳× ׳׳”׳¦׳’׳” ׳‘׳›׳ ׳‘׳§׳©׳”:
+            </span>
+            <span className="text-[11px] text-stone-500">
+              ׳‘׳¨׳™׳¨׳× ׳׳—׳“׳: 3 ׳—׳׳•׳₪׳•׳× (׳ ׳™׳×׳ ׳׳”׳’׳“׳™׳¨ ׳‘׳™׳ 1 ׳-5)
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-amber-200">
+            {[1, 2, 3, 4, 5].map((num) => (
+              <button
+                key={num}
+                type="button"
+                onClick={() => {
+                  onUpdateSuggestionCount(num);
+                  triggerSaveToast();
+                }}
+                className={`w-8 h-8 rounded-lg text-xs font-extrabold transition-all ${
+                  suggestionCount === num
+                    ? 'bg-amber-500 text-white shadow-xs scale-105'
+                    : 'text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                {num}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Parent Note */}
+        <div>
+          <label className="block text-xs font-bold text-stone-800 mb-1">
+            ׳”׳¢׳¨׳× ׳”׳§׳©׳¨ ׳©׳ ׳”׳”׳•׳¨׳” (׳׳×׳•׳•׳¡׳₪׳× ׳׳‘׳§׳©׳•׳× ׳”׳™׳׳“):
+          </label>
+          <p className="text-[11px] text-stone-500 mb-2">
+            ׳”׳¢׳¨׳” ׳–׳• ׳׳›׳•׳•׳ ׳× ׳׳× ׳׳ ׳•׳¢ ׳”׳—׳׳•׳₪׳•׳× (׳׳׳©׳: "׳׳—׳₪׳©׳™׳ ׳׳©׳”׳• ׳׳×׳•׳§ ׳•׳›׳”׳”", ׳׳• "׳ ׳©׳ ׳•׳© ׳₪׳¨׳™׳ ׳׳׳—׳”׳´׳¦")
+          </p>
+          <textarea
+            rows={2}
+            value={parentNote}
+            onChange={(e) => {
+              onUpdateParentNote(e.target.value);
+            }}
+            placeholder="׳׳׳©׳: ׳׳—׳₪׳©׳™׳ ׳׳©׳”׳• ׳©׳•׳§׳•׳׳“׳™ ׳•׳§׳¨׳™׳¨..."
+            className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 text-stone-800"
+          />
+        </div>
+      </div>
+
+      {/* Section 4: Approved Suggestions in this Session */}
+      <div className="bg-white rounded-3xl border border-amber-200 p-5 shadow-sm space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Heart className="w-5 h-5 text-rose-500 fill-rose-500" />
+            <div>
+              <h2 className="text-base font-extrabold text-stone-900">
+                ׳—׳׳•׳₪׳•׳× ׳©׳׳•׳©׳¨׳• ׳¢׳ ׳™׳“׳™ ׳”׳”׳•׳¨׳” ({approvedSuggestions.length})
+              </h2>
+              <p className="text-xs text-stone-500">
+                ׳¨׳©׳™׳׳× ׳”׳¨׳¢׳™׳•׳ ׳•׳× ׳©׳”׳”׳•׳¨׳” ׳׳™׳©׳¨ ׳‘׳׳”׳׳ ׳”׳©׳™׳׳•׳© ׳‘׳׳₪׳׳™׳§׳¦׳™׳”
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {approvedSuggestions.length === 0 ? (
+          <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 text-center text-xs text-stone-500">
+            ׳˜׳¨׳ ׳׳•׳©׳¨׳• ׳—׳׳•׳₪׳•׳×. ׳›׳׳©׳¨ ׳×׳•׳¦׳’׳ ׳” ׳—׳׳•׳₪׳•׳× ׳׳׳׳›׳׳™ ׳”׳™׳׳“, ׳×׳•׳›׳׳• ׳׳׳—׳•׳¥ ׳¢׳ "׳׳©׳¨ ׳—׳׳•׳₪׳” ׳–׳•" ׳›׳“׳™ ׳׳¡׳׳ ׳ ׳›׳׳.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {approvedSuggestions.map((sug) => (
+              <div
+                key={sug.id}
+                className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex items-start justify-between gap-2"
+              >
+                <div className="flex items-start gap-2.5">
+                  <span className="text-2xl">{sug.foodItem.emoji}</span>
+                  <div>
+                    <span className="font-extrabold text-xs text-stone-900 block">
+                      {sug.foodItem.nameHe}
+                    </span>
+                    <span className="text-[11px] text-stone-600 block">
+                      {sug.foodItem.category}
+                    </span>
+                    {sug.foodItem.prepIdeaHe && (
+                      <span className="text-[10px] text-emerald-800 font-semibold block mt-1">
+                        נ’¡ {sug.foodItem.prepIdeaHe}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleApproval(sug.id)}
+                  className="text-stone-400 hover:text-rose-600 p-1 rounded-lg"
+                  title="׳‘׳˜׳ ׳׳™׳©׳•׳¨"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Section 5: Data Transparency & Health Notice */}
+      <div className="bg-amber-500/10 rounded-3xl border border-amber-300 p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Database className="w-5 h-5 text-amber-700" />
+            <h2 className="text-base font-extrabold text-amber-950">
+              ׳©׳§׳™׳₪׳•׳× ׳ ׳×׳•׳ ׳™׳ ׳•׳׳—׳¨׳™׳•׳× ׳”׳•׳¨׳™׳×
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenInfoModal}
+            className="text-xs font-bold text-amber-800 hover:underline flex items-center gap-1"
+          >
+            <Info className="w-3.5 h-3.5" />
+            ׳׳™׳“׳¢ ׳׳•׳¨׳—׳‘ ׳¢׳ ׳׳‘-׳”׳˜׳™׳₪׳•׳¡
+          </button>
+        </div>
+
+        <p className="text-xs text-amber-900 leading-relaxed">
+          ׳׳¢׳¨׳›׳× YumWise ׳”׳™׳ ׳׳‘-׳˜׳™׳₪׳•׳¡ ׳•׳׳™׳ ׳” ׳’׳•׳¨׳ ׳¨׳₪׳•׳׳™ ׳׳• ׳×׳–׳•׳ ׳×׳™. ׳ ׳×׳•׳ ׳™׳ ׳×׳–׳•׳ ׳×׳™׳™׳ ׳׳•׳¦׳’׳™׳ ׳׳ ׳•׳¨׳§
+          ׳›׳׳©׳¨ ׳§׳™׳™׳ ׳׳§׳•׳¨ ׳׳¢׳‘׳“׳×׳™ ׳׳׳•׳׳× (׳׳׳’׳¨ USDA ׳•׳׳׳’׳¨ ׳׳©׳¨׳“ ׳”׳‘׳¨׳™׳׳•׳×). ׳”׳”׳•׳¨׳” ׳׳—׳¨׳׳™ ׳‘׳׳•׳₪׳
+          ׳‘׳׳¢׳“׳™ ׳׳׳׳× ׳׳× ׳×׳•׳•׳™׳•׳× ׳”׳¨׳›׳™׳‘׳™׳ ׳•׳׳–׳”׳¨׳•׳× ׳”׳׳׳¨׳’׳ ׳™׳ ׳¢׳ ׳’׳‘׳™ ׳׳¨׳™׳–׳× ׳”׳׳–׳•׳.
+        </p>
+      </div>
+
+      {/* Sticky Bottom Bar to Return to Child Mode */}
+      <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-3xl border border-amber-200 shadow-md">
+        <span className="text-xs font-bold text-stone-700">
+          ׳₪׳¨׳•׳₪׳™׳ ׳₪׳¢׳™׳: <strong>{profileDraft.name}</strong> ג€¢{' '}
+          {profileDraft.allergens.length > 0
+            ? `${profileDraft.allergens.length} ׳׳׳¨׳’׳™׳•׳× ׳׳•׳—׳¨׳’׳•׳×`
+            : '׳׳׳ ׳׳׳¨׳’׳™׳•׳×'}
+        </span>
+
+        <button
+          type="button"
+          onClick={handleSaveAndReturn}
+          className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-sm shadow-md shadow-orange-200 flex items-center justify-center gap-2 transition-all active:scale-95"
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          <span>׳©׳׳•׳¨ ׳•׳—׳–׳•׳¨ ׳׳׳¡׳ ׳”׳™׳׳“</span>
+        </button>
+      </div>
+    </div>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\ParentFoodDetailModal.tsx ===
+import React from 'react';
+import {
+  X,
+  ShieldCheck,
+  Flame,
+  Activity,
+  Heart,
+  AlertTriangle,
+  Lightbulb,
+  Sparkles,
+  Check,
+  Scale,
+} from 'lucide-react';
+
+export interface FoodParentDetail {
+  id: string;
+  title: string;
+  emoji: string;
+  calories: number;
+  servingSize: string;
+  protein: string;
+  carbs: string;
+  fats: string;
+  fiber: string;
+  sugars: string;
+  texture: {
+    feel: string;
+    chewiness: string;
+    sweetness: string;
+    sensoryNote: string;
+  };
+  benefits: string[];
+  allergenWarning: string;
+  isAllergenSafeNote?: string;
+  parentTip: string;
+}
+
+export const FOOD_PARENT_DETAILS: Record<string, FoodParentDetail> = {
+  'peanut-butter': {
+    id: 'peanut-butter',
+    title: '׳₪׳¨׳•׳¡׳” ׳¢׳ ׳׳׳¨׳— ׳—׳׳׳× ׳‘׳•׳˜׳ ׳™׳',
+    emoji: 'נ¥נ¥×',
+    calories: 195,
+    servingSize: '׳₪׳¨׳•׳¡׳× ׳׳—׳ ׳׳׳ (35 ׳’׳¨׳) + ׳›׳£ ׳—׳׳׳× ׳‘׳•׳˜׳ ׳™׳ ׳˜׳‘׳¢׳™׳× 100% (15 ׳’׳¨׳)',
+    protein: '7.2 ׳’׳¨׳',
+    carbs: '18.4 ׳’׳¨׳',
+    fats: '9.8 ׳’׳¨׳ (׳©׳•׳׳ ׳‘׳׳×׳™-׳¨׳•׳•׳™ ׳‘׳¨׳™׳)',
+    fiber: '3.1 ׳’׳¨׳',
+    sugars: '2.4 ׳’׳¨׳ (׳׳׳ ׳×׳•׳¡׳₪׳× ׳¡׳•׳›׳¨)',
+    texture: {
+      feel: '׳§׳¨׳׳™, ׳¡׳׳™׳ ׳•׳¢׳©׳™׳¨',
+      chewiness: '׳¨׳ ׳•׳ ׳™׳׳•׳—, ׳ ׳׳¨׳— ׳‘׳§׳׳•׳×',
+      sweetness: '׳׳×׳™׳§׳•׳× ׳˜׳‘׳¢׳™׳× ׳¢׳“׳™׳ ׳” ׳¢׳ ׳¨׳׳– ׳׳׳™׳—׳•׳×',
+      sensoryNote:
+        '׳׳¨׳§׳ ׳¢׳•׳˜׳£ ׳•׳׳ ׳—׳ ׳”׳“׳•׳׳” ׳׳׳׳¨׳—׳™ ׳©׳•׳§׳•׳׳“, ׳׳ ׳¢׳ ׳׳™׳ ׳“׳§׳¡ ׳’׳׳™׳§׳׳™ ׳ ׳׳•׳ ׳•׳©׳•׳‘׳¢ ׳׳׳•׳©׳.',
+    },
+    benefits: [
+      '׳׳§׳•׳¨ ׳׳¦׳•׳™׳ ׳׳—׳׳‘׳•׳ ׳¦׳׳—׳™ ׳”׳×׳•׳׳ ׳‘׳‘׳ ׳™׳™׳× ׳©׳¨׳™׳¨׳™׳ ׳•׳‘׳’׳“׳™׳׳” ׳×׳§׳™׳ ׳”',
+      '׳©׳•׳׳ ׳™׳ ׳‘׳׳×׳™-׳¨׳•׳•׳™׳ ׳׳™׳›׳•׳×׳™׳™׳ ׳”׳×׳•׳¨׳׳™׳ ׳׳”׳×׳₪׳×׳—׳•׳× ׳§׳•׳’׳ ׳™׳˜׳™׳‘׳™׳× ׳•׳׳•׳—׳™׳×',
+      '׳¢׳©׳™׳¨ ׳‘׳׳’׳ ׳–׳™׳•׳, ׳•׳™׳˜׳׳™׳ E ׳•׳ ׳•׳’׳“׳™ ׳—׳׳¦׳•׳ ׳˜׳‘׳¢׳™׳™׳',
+      '׳׳©׳—׳¨׳¨ ׳׳ ׳¨׳’׳™׳” ׳‘׳”׳“׳¨׳’׳” ׳•׳׳•׳ ׳¢ ׳ ׳₪׳™׳׳•׳× ׳¡׳•׳›׳¨ ׳•׳¢׳™׳™׳₪׳•׳× ׳׳—׳”׳´׳¦',
+    ],
+    allergenWarning:
+      '׳©׳™׳׳• ׳׳‘: ׳׳›׳™׳ ׳‘׳•׳˜׳ ׳™׳! ׳‘׳׳™׳“׳” ׳•׳׳™׳׳“ ׳™׳© ׳׳׳¨׳’׳™׳” ׳™׳“׳•׳¢׳” ׳׳‘׳•׳˜׳ ׳™׳, ׳™׳© ׳׳”׳—׳׳™׳£ ׳‘׳—׳׳׳× ׳–׳¨׳¢׳™ ׳—׳׳ ׳™׳•׳× (׳¡׳׳ ׳‘׳׳˜׳¨) ׳”׳׳¡׳₪׳§׳× ׳׳¨׳§׳ ׳•׳˜׳¢׳ ׳“׳•׳׳™׳ ׳׳—׳׳•׳˜׳™׳ ׳•׳׳׳ ׳‘׳•׳˜׳ ׳™׳.',
+    parentTip:
+      '׳”׳׳׳¦׳× ׳”׳’׳©׳” ׳׳”׳•׳¨׳™׳: ׳”׳¢׳“׳™׳₪׳• ׳—׳׳׳× ׳‘׳•׳˜׳ ׳™׳ 100% ׳”׳׳›׳™׳׳” ׳׳ ׳•׳¨׳§ ׳‘׳•׳˜׳ ׳™׳ ׳§׳׳•׳™׳™׳ (׳׳׳ ׳©׳׳ ׳“׳§׳׳™׳, ׳×׳•׳¡׳₪׳× ׳¡׳•׳›׳¨ ׳׳• ׳׳׳— ׳¢׳•׳“׳£). ׳׳”׳’׳‘׳¨׳× ׳”׳׳×׳™׳§׳•׳× ׳”׳˜׳‘׳¢׳™׳×, ׳”׳ ׳™׳—׳• ׳׳¢׳ ׳₪׳¨׳•׳¡׳•׳× ׳‘׳ ׳ ׳” ׳˜׳¨׳™׳™׳” ׳׳• ׳×׳₪׳•׳—.',
+  },
+  'jam': {
+    id: 'jam',
+    title: '׳₪׳¨׳•׳¡׳” ׳¢׳ ׳¨׳™׳‘׳”',
+    emoji: 'נ“נ¥×',
+    calories: 138,
+    servingSize: '׳₪׳¨׳•׳¡׳× ׳׳—׳ ׳׳׳ (35 ׳’׳¨׳) + ׳›׳₪׳™׳× ׳’׳“׳•׳©׳” ׳¨׳™׳‘׳× ׳×׳•׳× 100% ׳₪׳¨׳™ (18 ׳’׳¨׳)',
+    protein: '2.8 ׳’׳¨׳',
+    carbs: '27.6 ׳’׳¨׳',
+    fats: '0.8 ׳’׳¨׳',
+    fiber: '2.2 ׳’׳¨׳',
+    sugars: '13.2 ׳’׳¨׳ (׳¡׳•׳›׳¨׳™ ׳₪׳¨׳™ ׳˜׳‘׳¢׳™׳™׳)',
+    texture: {
+      feel: '׳’׳³׳׳˜׳™׳ ׳™ ׳—׳׳§, ׳׳— ׳•׳ ׳׳¡ ׳‘׳₪׳”',
+      chewiness: '׳¨׳ ׳׳׳•׳“ ׳•׳§׳ ׳׳‘׳׳™׳¢׳”',
+      sweetness: '׳׳×׳™׳§׳•׳× ׳₪׳™׳¨׳•׳×׳™׳× ׳׳•׳‘׳”׳§׳× ׳¢׳ ׳—׳׳¦׳׳¦׳•׳× ׳¢׳“׳™׳ ׳”',
+      sensoryNote:
+        '׳×׳—׳•׳©׳× ׳¨׳¢׳ ׳ ׳•׳× ׳•׳§׳׳™׳׳•׳× ׳©׳™׳׳“׳™׳ ׳׳•׳”׳‘׳™׳ ׳‘׳׳™׳•׳—׳“, ׳׳¢׳•׳׳” ׳‘׳׳§׳•׳ ׳׳׳×׳§׳™׳ ׳׳¢׳•׳‘׳“׳™׳.',
+    },
+    benefits: [
+      '׳׳¡׳₪׳§׳× ׳׳ ׳¨׳’׳™׳” ׳–׳׳™׳ ׳” ׳•׳§׳׳” ׳׳¢׳™׳›׳•׳ ׳׳₪׳ ׳™ ׳—׳•׳’׳™׳, ׳¡׳₪׳•׳¨׳˜ ׳׳• ׳׳™׳׳•׳“׳™׳',
+      '׳׳›׳™׳ ׳ ׳•׳’׳“׳™ ׳—׳׳¦׳•׳ ׳˜׳‘׳¢׳™׳™׳ (׳׳ ׳×׳•׳¦׳™׳׳ ׳™׳ ׳™׳) ׳׳₪׳™׳¨׳•׳× ׳™׳¢׳¨ ׳”׳׳¡׳™׳™׳¢׳™׳ ׳׳—׳™׳–׳•׳§ ׳”׳’׳•׳£',
+      '׳׳׳ ׳©׳•׳׳ ׳¨׳•׳•׳™ ׳•׳ ׳˜׳•׳ ׳›׳•׳׳¡׳˜׳¨׳•׳ ׳׳—׳׳•׳˜׳™׳',
+      '׳§׳ ׳׳׳•׳“ ׳׳¢׳™׳›׳•׳ ׳•׳׳×׳׳™׳ ׳‘׳׳™׳•׳—׳“ ׳׳™׳׳“׳™׳ ׳‘׳¨׳¨׳ ׳™ ׳׳¨׳§׳׳™׳ ׳¡׳׳™׳›׳™׳',
+    ],
+    allergenWarning:
+      '׳‘׳˜׳•׳— ׳׳‘׳—׳™׳ ׳× ׳׳׳¨׳’׳ ׳™׳ ׳׳¨׳›׳–׳™׳™׳: ׳ ׳˜׳•׳ ׳׳’׳•׳–׳™׳, ׳׳׳ ׳—׳׳‘ ׳•׳׳׳ ׳‘׳™׳¦׳™׳. (׳™׳© ׳׳‘׳—׳•׳¨ ׳׳—׳ ׳׳×׳׳™׳ ׳‘׳׳™׳“׳” ׳•׳ ׳“׳¨׳© ׳׳׳ ׳’׳׳•׳˜׳).',
+    parentTip:
+      '׳”׳׳׳¦׳× ׳”׳’׳©׳” ׳׳”׳•׳¨׳™׳: ׳”׳¢׳“׳™׳₪׳• ׳׳¢׳“׳ 100% ׳₪׳¨׳™ ׳©׳‘׳• ׳”׳¨׳›׳™׳‘ ׳”׳¨׳׳©׳•׳ ׳”׳•׳ ׳₪׳¨׳™ ׳׳׳™׳×׳™ ׳׳׳ ׳×׳•׳¡׳₪׳× ׳¡׳™׳¨׳•׳₪ ׳×׳™׳¨׳¡. ׳ ׳™׳×׳ ׳’׳ ׳׳¨׳§׳•׳— ׳¨׳™׳‘׳” ׳‘׳™׳×׳™׳× ׳₪׳©׳•׳˜׳” ׳׳₪׳™׳¨׳•׳× ׳™׳¢׳¨ ׳§׳₪׳•׳׳™׳ ׳׳‘׳•׳©׳׳™׳ ׳¢׳ ׳›׳₪׳™׳× ׳–׳¨׳¢׳™ ׳¦׳³׳™׳”.',
+  },
+  'silan': {
+    id: 'silan',
+    title: '׳₪׳¨׳•׳¡׳” ׳¢׳ ׳¡׳™׳׳׳',
+    emoji: 'נ¯נ¥×',
+    calories: 152,
+    servingSize: '׳₪׳¨׳•׳¡׳× ׳׳—׳ ׳׳׳ (35 ׳’׳¨׳) + ׳›׳£ ׳¡׳™׳׳׳ ׳×׳׳¨׳™׳ ׳˜׳‘׳¢׳™ ׳˜׳”׳•׳¨ (15 ׳’׳¨׳)',
+    protein: '3.1 ׳’׳¨׳',
+    carbs: '31.5 ׳’׳¨׳',
+    fats: '0.6 ׳’׳¨׳',
+    fiber: '2.8 ׳’׳¨׳',
+    sugars: '16.4 ׳’׳¨׳ (׳׳§׳•׳¨ ׳˜׳‘׳¢׳™ ׳׳×׳׳¨׳™ ׳׳’׳³׳”׳•׳)',
+    texture: {
+      feel: '׳ ׳•׳–׳׳™-׳¡׳׳™׳, ׳“׳‘׳™׳§, ׳׳©׳™ ׳•׳—׳',
+      chewiness: '׳¢׳•׳˜׳£ ׳׳× ׳₪׳¨׳•׳¡׳× ׳”׳׳—׳ ׳‘׳¨׳›׳•׳× ׳׳׳˜׳₪׳×',
+      sweetness: '׳׳×׳™׳§׳•׳× ׳¢׳׳•׳§׳”, ׳§׳¨׳׳׳™׳× ׳•׳׳¨׳•׳›׳–׳×',
+      sensoryNote:
+        '׳—׳׳•׳₪׳” ׳˜׳‘׳¢׳™׳× ׳•׳׳–׳™׳ ׳” ׳׳“׳‘׳© ׳•׳׳׳׳¨׳—׳™ ׳©׳•׳§׳•׳׳“, ׳¢׳ ׳׳¨׳§׳ ׳¢׳©׳™׳¨ ׳•׳—׳ ׳©׳׳—׳׳™׳§ ׳‘׳§׳׳•׳× ׳‘׳’׳¨׳•׳.',
+    },
+    benefits: [
+      '׳׳§׳•׳¨ ׳˜׳‘׳¢׳™ ׳¢׳©׳™׳¨ ׳‘׳׳™׳ ׳¨׳׳™׳ ׳—׳™׳•׳ ׳™׳™׳: ׳׳©׳׳’׳, ׳׳’׳ ׳–׳™׳•׳, ׳‘׳¨׳–׳ ׳•׳¡׳™׳“׳',
+      '׳¡׳•׳›׳¨ ׳₪׳™׳¨׳•׳× ׳˜׳‘׳¢׳™ ׳׳×׳׳¨׳™׳ ׳©׳׳׳™׳, ׳׳׳ ׳×׳•׳¡׳₪׳× ׳¡׳•׳›׳¨ ׳׳‘׳ ׳׳• ׳—׳•׳׳¨׳™׳ ׳׳©׳׳¨׳™׳',
+      '׳×׳•׳¨׳ ׳׳‘׳¨׳™׳׳•׳× ׳׳¢׳¨׳›׳× ׳”׳—׳™׳¡׳•׳ ׳”׳•׳“׳•׳× ׳׳₪׳•׳׳™׳₪׳ ׳•׳׳™׳ ׳ ׳•׳’׳“׳™ ׳—׳׳¦׳•׳',
+      '׳×׳•׳׳ ׳‘׳₪׳¢׳™׳׳•׳× ׳׳¢׳¨׳›׳× ׳”׳¢׳™׳›׳•׳ ׳”׳•׳“׳•׳× ׳׳¡׳™׳‘׳™׳ ׳”׳×׳–׳•׳ ׳×׳™׳™׳ ׳”׳׳¡׳™׳¡׳™׳',
+    ],
+    allergenWarning:
+      '׳ ׳˜׳•׳ ׳׳׳¨׳’׳ ׳™׳ ׳׳¨׳›׳–׳™׳™׳: ׳˜׳‘׳¢׳™ ׳׳—׳׳•׳˜׳™׳, ׳˜׳‘׳¢׳•׳ ׳™, ׳׳׳ ׳׳§׳˜׳•׳–, ׳׳׳ ׳׳’׳•׳–׳™׳ ׳•׳׳׳ ׳¡׳•׳™׳”.',
+    parentTip:
+      '׳©׳™׳׳•׳‘ ׳׳ ׳¦׳— ׳׳”׳•׳¨׳™׳: ׳¢׳¨׳‘׳‘׳• ׳›׳₪׳™׳× ׳¡׳™׳׳׳ ׳¢׳ ׳›׳₪׳™׳× ׳˜׳—׳™׳ ׳” ׳’׳•׳׳׳™׳× ׳׳׳׳” ׳׳™׳¦׳™׳¨׳× "׳׳׳¨׳— ׳—׳׳‘׳” ׳˜׳‘׳¢׳™" ׳¢׳©׳™׳¨ ׳‘׳¡׳™׳“׳, ׳‘׳¨׳–׳ ׳•׳©׳•׳׳ ׳™׳ ׳—׳™׳•׳ ׳™׳™׳ ׳©׳™׳׳“׳™׳ ׳ ׳”׳ ׳™׳ ׳׳׳ ׳• ׳׳׳•׳“!',
+  },
+};
+
+interface ParentFoodDetailModalProps {
+  foodId: string | null;
+  onClose: () => void;
+  onSelectForChild: (foodTitle: string) => void;
+}
+
+export const ParentFoodDetailModal: React.FC<ParentFoodDetailModalProps> = ({
+  foodId,
+  onClose,
+  onSelectForChild,
+}) => {
+  if (!foodId) return null;
+
+  const detail = FOOD_PARENT_DETAILS[foodId] || FOOD_PARENT_DETAILS['peanut-butter'];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+      <div
+        className="bg-white w-full max-w-lg rounded-[32px] shadow-2xl border-4 border-amber-300 overflow-hidden flex flex-col max-h-[92dvh]"
+        dir="rtl"
+      >
+        {/* Top Header - Designed for Parents */}
+        <div className="px-5 py-4 border-b-2 border-amber-100 flex items-center justify-between bg-gradient-to-r from-amber-50 to-orange-50/70">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-md shadow-amber-200">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">
+                  ׳׳™׳“׳¢ ׳׳”׳•׳¨׳™׳
+                </span>
+                <span className="text-xs text-stone-500 font-bold">
+                  ׳¢׳¨׳›׳™׳, ׳׳¨׳§׳ ׳•׳×׳–׳•׳ ׳”
+                </span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-black text-stone-900 leading-tight">
+                {detail.title} {detail.emoji}
+              </h2>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            className="w-9 h-9 rounded-full bg-white hover:bg-stone-100 border-2 border-stone-200 flex items-center justify-center text-stone-500 hover:text-stone-800 transition-colors cursor-pointer"
+            title="׳¡׳’׳™׳¨׳”"
+            aria-label="׳¡׳’׳™׳¨׳”"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Scrollable Content Body */}
+        <div className="min-h-0 p-5 overflow-y-auto overscroll-contain space-y-5 text-right">
+          {/* Quick Nutritional Macro Summary */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-black text-stone-700 flex items-center gap-1.5">
+                <Flame className="w-4 h-4 text-orange-500" />
+                ׳¢׳¨׳›׳™׳ ׳×׳–׳•׳ ׳×׳™׳™׳ ׳׳׳ ׳”
+              </span>
+              <span className="text-[11px] text-stone-500 font-medium">
+                {detail.servingSize}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              <div className="p-2.5 rounded-2xl bg-orange-50 border-2 border-orange-200 text-center">
+                <span className="text-[10px] font-bold text-orange-800 block">
+                  ׳§׳׳•׳¨׳™׳•׳×
+                </span>
+                <span className="text-lg font-black text-orange-600">
+                  {detail.calories}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-teal-50 border-2 border-teal-200 text-center">
+                <span className="text-[10px] font-bold text-teal-800 block">
+                  ׳—׳׳‘׳•׳
+                </span>
+                <span className="text-base font-black text-teal-700">
+                  {detail.protein}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-200 text-center">
+                <span className="text-[10px] font-bold text-amber-800 block">
+                  ׳₪׳—׳׳™׳׳•׳×
+                </span>
+                <span className="text-base font-black text-amber-700">
+                  {detail.carbs}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-purple-50 border-2 border-purple-200 text-center">
+                <span className="text-[10px] font-bold text-purple-800 block">
+                  ׳¡׳™׳‘׳™׳
+                </span>
+                <span className="text-base font-black text-purple-700">
+                  {detail.fiber}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-2 flex items-center justify-between text-[11px] text-stone-600 px-1 font-medium">
+              <span>׳©׳•׳׳ ׳™׳: {detail.fats}</span>
+              <span>׳¡׳•׳›׳¨׳™׳: {detail.sugars}</span>
+            </div>
+          </div>
+
+          {/* Texture & Sensory Analysis */}
+          <div className="p-4 rounded-2xl bg-stone-50 border-2 border-stone-200 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-amber-500" />
+              <h3 className="text-sm font-black text-stone-900">
+                ׳ ׳™׳×׳•׳— ׳׳¨׳§׳ ׳•׳×׳—׳•׳©׳× ׳₪׳” ׳׳™׳׳“
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="p-2 rounded-xl bg-white border border-stone-200">
+                <span className="text-[10px] font-bold text-stone-500 block">׳×׳—׳•׳©׳”:</span>
+                <span className="font-black text-stone-800">{detail.texture.feel}</span>
+              </div>
+              <div className="p-2 rounded-xl bg-white border border-stone-200">
+                <span className="text-[10px] font-bold text-stone-500 block">׳׳¢׳™׳¡׳•׳×:</span>
+                <span className="font-black text-stone-800">{detail.texture.chewiness}</span>
+              </div>
+              <div className="p-2 rounded-xl bg-white border border-stone-200">
+                <span className="text-[10px] font-bold text-stone-500 block">׳׳×׳™׳§׳•׳×:</span>
+                <span className="font-black text-stone-800">{detail.texture.sweetness}</span>
+              </div>
+            </div>
+
+            <p className="text-xs text-stone-600 font-medium leading-relaxed bg-white/70 p-2.5 rounded-xl border border-stone-200">
+              נ’¡ <strong>׳׳“׳“ ׳×׳—׳•׳©׳×׳™:</strong> {detail.texture.sensoryNote}
+            </p>
+          </div>
+
+          {/* Pediatric Health Benefits */}
+          <div className="space-y-2">
+            <h3 className="text-sm font-black text-stone-900 flex items-center gap-1.5">
+              <Heart className="w-4 h-4 text-rose-500" />
+              ׳™׳×׳¨׳•׳ ׳•׳× ׳‘׳¨׳™׳׳•׳×׳™׳™׳ ׳׳¨׳›׳–׳™׳™׳
+            </h3>
+            <ul className="space-y-1.5">
+              {detail.benefits.map((benefit, i) => (
+                <li
+                  key={i}
+                  className="flex items-start gap-2 text-xs font-semibold text-stone-700 bg-amber-50/50 p-2 rounded-xl border border-amber-200/70"
+                >
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>{benefit}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Allergen & Safety Advisory */}
+          <div className="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-stone-800 text-xs space-y-1">
+            <div className="flex items-center gap-1.5 font-black text-amber-900">
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <span>׳‘׳“׳™׳§׳× ׳‘׳˜׳™׳—׳•׳× ׳•׳׳׳¨׳’׳ ׳™׳</span>
+            </div>
+            <p className="font-medium text-stone-700 leading-relaxed">
+              {detail.allergenWarning}
+            </p>
+          </div>
+
+          {/* Practical Parent Serving Tip */}
+          <div className="p-3.5 rounded-2xl bg-teal-50 border-2 border-teal-200 text-stone-800 text-xs space-y-1">
+            <div className="flex items-center gap-1.5 font-black text-teal-900">
+              <Lightbulb className="w-4 h-4 text-teal-600" />
+              <span>׳˜׳™׳₪ ׳׳¢׳©׳™ ׳׳”׳•׳¨׳™׳</span>
+            </div>
+            <p className="font-medium text-stone-700 leading-relaxed">
+              {detail.parentTip}
+            </p>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="p-4 border-t-2 border-stone-100 bg-stone-50 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-3 text-xs font-black text-stone-600 hover:text-stone-900 hover:bg-stone-200 rounded-2xl transition-colors cursor-pointer"
+          >
+            ׳—׳–׳¨׳” ׳׳”׳¦׳¢׳•׳×
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectForChild(detail.title)}
+            className="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-sm shadow-md shadow-orange-200 flex items-center justify-center gap-2 transition-all active:scale-95 bubbly-button cursor-pointer"
+          >
+            <span>׳‘׳—׳¨ ׳׳׳›׳ ׳–׳” ׳¢׳‘׳•׳¨ ׳”׳™׳׳“ נ˜‹</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\ParentPasscodeModal.tsx ===
+import React, { useState, useEffect } from 'react';
+import { Lock, Unlock, X, Delete, Check, Shield } from 'lucide-react';
+
+interface ParentPasscodeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+  correctPin?: string;
+}
+
+export const ParentPasscodeModal: React.FC<ParentPasscodeModalProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  correctPin = '1234',
+}) => {
+  const [pin, setPin] = useState<string>('');
+  const [isError, setIsError] = useState<boolean>(false);
+  const [isSuccess, setIsSuccess] = useState<boolean>(false);
+
+  // Reset state when opening
+  useEffect(() => {
+    if (isOpen) {
+      setPin('');
+      setIsError(false);
+      setIsSuccess(false);
+    }
+  }, [isOpen]);
+
+  // Support hardware keyboard typing
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (isSuccess) return;
+
+      if (e.key >= '0' && e.key <= '9') {
+        handleDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        handleDelete();
+      } else if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, pin, isSuccess]);
+
+  if (!isOpen) return null;
+
+  const handleDigit = (digit: string) => {
+    if (pin.length >= 4 || isSuccess) return;
+    setIsError(false);
+    const newPin = pin + digit;
+    setPin(newPin);
+
+    // If 4 digits reached, verify immediately
+    if (newPin.length === 4) {
+      verifyPin(newPin);
+    }
+  };
+
+  const handleDelete = () => {
+    if (isSuccess) return;
+    setIsError(false);
+    setPin((prev) => prev.slice(0, -1));
+  };
+
+  const handleClear = () => {
+    if (isSuccess) return;
+    setPin('');
+    setIsError(false);
+  };
+
+  const verifyPin = (candidatePin: string) => {
+    if (candidatePin === correctPin) {
+      setIsSuccess(true);
+      setTimeout(() => {
+        onSuccess();
+        onClose();
+      }, 400);
+    } else {
+      setIsError(true);
+      setTimeout(() => {
+        setPin('');
+      }, 600);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm animate-in fade-in duration-150">
+      <div
+        className="bg-white w-full max-w-xs sm:max-w-sm max-h-[calc(100dvh-2rem)] rounded-[32px] p-6 shadow-2xl border-4 border-amber-200/80 text-center relative overflow-y-auto overscroll-contain"
+        dir="rtl"
+      >
+        {/* Close Button */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 left-4 w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center transition-colors"
+          title="׳¡׳’׳™׳¨׳”"
+          aria-label="׳¡׳’׳™׳¨׳”"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        {/* Lock Icon */}
+        <div className="mx-auto w-16 h-16 rounded-3xl bg-amber-100 border-2 border-amber-300 text-amber-600 flex items-center justify-center mb-3 shadow-inner">
+          {isSuccess ? (
+            <Unlock className="w-8 h-8 text-emerald-600 animate-bounce" />
+          ) : (
+            <Lock className="w-8 h-8 text-amber-600" />
+          )}
+        </div>
+
+        {/* Title */}
+        <h2 className="text-xl font-black text-stone-900 mb-1">
+          {isSuccess ? '׳”׳§׳•׳“ ׳×׳§׳™׳!' : '׳ ׳¢׳™׳׳× ׳”׳•׳¨׳™׳ נ”’'}
+        </h2>
+        <p className="text-xs text-stone-500 font-medium mb-5">
+          {isSuccess
+            ? '׳ ׳›׳ ׳¡׳™׳ ׳׳׳–׳•׳¨ ׳”׳”׳•׳¨׳™׳...'
+            : '׳”׳§׳׳™׳“׳• ׳§׳•׳“ 4 ׳¡׳₪׳¨׳•׳× ׳׳›׳ ׳™׳¡׳” ׳׳׳–׳•׳¨ ׳”׳•׳¨׳™׳'}
+        </p>
+
+        {/* PIN Dots Display */}
+        <div
+          className={`flex items-center justify-center gap-3.5 mb-6 ${
+            isError ? 'animate-shake' : ''
+          }`}
+        >
+          {[0, 1, 2, 3].map((index) => {
+            const isFilled = pin.length > index;
+            return (
+              <div
+                key={index}
+                className={`w-4 h-4 rounded-full transition-all duration-200 ${
+                  isSuccess
+                    ? 'bg-emerald-500 scale-125 ring-4 ring-emerald-200'
+                    : isError
+                    ? 'bg-rose-500 ring-4 ring-rose-200'
+                    : isFilled
+                    ? 'bg-amber-500 scale-110 ring-4 ring-amber-200'
+                    : 'bg-stone-200 border border-stone-300'
+                }`}
+              />
+            );
+          })}
+        </div>
+
+        {/* Error message */}
+        {isError && (
+          <p className="text-xs text-rose-600 font-bold -mt-3 mb-3 animate-in fade-in">
+            ׳§׳•׳“ ׳©׳’׳•׳™, ׳ ׳¡׳• ׳©׳•׳‘ (׳§׳•׳“: {correctPin})
+          </p>
+        )}
+
+        {/* Numeric Keypad */}
+        <div className="grid grid-cols-3 gap-2.5 max-w-[240px] mx-auto mb-4">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
+            <button
+              key={digit}
+              type="button"
+              onClick={() => handleDigit(digit)}
+              className="h-13 rounded-2xl bg-amber-50/70 hover:bg-amber-100 active:bg-amber-200 border-2 border-amber-200/90 text-xl font-black text-stone-800 transition-all active:scale-90 shadow-2xs bubbly-button"
+            >
+              {digit}
+            </button>
+          ))}
+
+          {/* Clear button */}
+          <button
+            type="button"
+            onClick={handleClear}
+            className="h-13 rounded-2xl bg-stone-100 hover:bg-stone-200 active:bg-stone-300 border border-stone-200 text-xs font-bold text-stone-600 transition-all active:scale-90"
+            title="׳ ׳§׳” ׳”׳›׳"
+          >
+            ׳׳™׳₪׳•׳¡
+          </button>
+
+          {/* 0 */}
+          <button
+            type="button"
+            onClick={() => handleDigit('0')}
+            className="h-13 rounded-2xl bg-amber-50/70 hover:bg-amber-100 active:bg-amber-200 border-2 border-amber-200/90 text-xl font-black text-stone-800 transition-all active:scale-90 shadow-2xs bubbly-button"
+          >
+            0
+          </button>
+
+          {/* Backspace */}
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="h-13 rounded-2xl bg-stone-100 hover:bg-stone-200 active:bg-stone-300 border border-stone-200 text-stone-700 flex items-center justify-center transition-all active:scale-90"
+            title="׳׳—׳§ ׳¡׳₪׳¨׳” ׳׳—׳¨׳•׳ ׳”"
+            aria-label="׳׳—׳§"
+          >
+            <Delete className="w-5 h-5 rotate-180" />
+          </button>
+        </div>
+
+        {/* Friendly Simulator Code Hint */}
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/80 border border-amber-300 text-amber-900 text-[11px] font-bold">
+          <span>נ’¡</span>
+          <span>׳§׳•׳“ ׳“׳׳•: <strong>1 2 3 4</strong></span>
+        </div>
+      </div>
+    </div>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\ParentProfileModal.tsx ===
+import React, { useState } from 'react';
+import {
+  X,
+  ShieldAlert,
+  Plus,
+  Trash2,
+  Sliders,
+  CheckCircle2,
+  AlertTriangle,
+  UserCheck,
+} from 'lucide-react';
+import { AllergenId, ChildProfile } from '../types';
+import { ALLERGENS_LIST, DEMO_PROFILES } from '../data/foodCatalog';
+
+interface ParentProfileModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentProfile: ChildProfile;
+  onSaveProfile: (profile: ChildProfile) => void;
+  suggestionCount: number;
+  onUpdateSuggestionCount: (count: number) => void;
+  parentNote: string;
+  onUpdateParentNote: (note: string) => void;
+}
+
+export const ParentProfileModal: React.FC<ParentProfileModalProps> = ({
+  isOpen,
+  onClose,
+  currentProfile,
+  onSaveProfile,
+  suggestionCount,
+  onUpdateSuggestionCount,
+  parentNote,
+  onUpdateParentNote,
+}) => {
+  const [profileDraft, setProfileDraft] = useState<ChildProfile>({ ...currentProfile });
+  const [newRestriction, setNewRestriction] = useState('');
+  const [saveToast, setSaveToast] = useState(false);
+
+  if (!isOpen) return null;
+
+  const toggleAllergen = (id: AllergenId) => {
+    setProfileDraft((prev) => {
+      const exists = prev.allergens.includes(id);
+      return {
+        ...prev,
+        allergens: exists
+          ? prev.allergens.filter((a) => a !== id)
+          : [...prev.allergens, id],
+      };
+    });
+  };
+
+  const handleAddRestriction = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newRestriction.trim()) return;
+    setProfileDraft((prev) => ({
+      ...prev,
+      customDietaryRestrictions: [
+        ...(prev.customDietaryRestrictions || []),
+        newRestriction.trim(),
+      ],
+    }));
+    setNewRestriction('');
+  };
+
+  const handleRemoveRestriction = (index: number) => {
+    setProfileDraft((prev) => ({
+      ...prev,
+      customDietaryRestrictions: prev.customDietaryRestrictions.filter((_, i) => i !== index),
+    }));
+  };
+
+  const selectDemoProfile = (demo: ChildProfile) => {
+    setProfileDraft({ ...demo });
+  };
+
+  const handleSave = () => {
+    onSaveProfile(profileDraft);
+    setSaveToast(true);
+    setTimeout(() => {
+      setSaveToast(false);
+      onClose();
+    }, 600);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-900/60 backdrop-blur-xs">
+      <div
+        className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col max-h-[90dvh] animate-in fade-in zoom-in-95 duration-150"
+        dir="rtl"
+      >
+        {/* Modal Header */}
+        <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between bg-stone-50/80">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs">
+              <ShieldAlert className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-stone-900 leading-tight">
+                ׳׳–׳•׳¨ ׳”׳•׳¨׳™׳ ׳•׳ ׳™׳”׳•׳ ׳׳׳¨׳’׳™׳•׳×
+              </h2>
+              <p className="text-xs text-stone-500">
+                ׳”׳’׳“׳¨׳× ׳₪׳¨׳•׳₪׳™׳ ׳”׳™׳׳“, ׳‘׳˜׳™׳—׳•׳× ׳¨׳›׳™׳‘׳™׳ ׳•׳”׳’׳“׳¨׳•׳× ׳׳¢׳¨׳›׳×
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-full hover:bg-stone-200 text-stone-500 transition-colors"
+            aria-label="׳¡׳’׳™׳¨׳”"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="min-h-0 p-5 overflow-y-auto overscroll-contain space-y-6 text-sm text-stone-700">
+          {/* Quick Demo Profile Switcher */}
+          <div className="bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200/80">
+            <span className="block text-xs font-bold text-amber-900 mb-2">
+              ׳‘׳—׳¨ ׳׳×׳•׳ ׳₪׳¨׳•׳₪׳™׳׳™ ׳“׳׳• ׳׳‘׳“׳™׳§׳” ׳׳”׳™׳¨׳”:
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {DEMO_PROFILES.map((dp) => {
+                const isSelected = profileDraft.id === dp.id;
+                return (
+                  <button
+                    key={dp.id}
+                    type="button"
+                    onClick={() => selectDemoProfile(dp)}
+                    className={`flex flex-col items-center p-2 rounded-xl border text-xs font-semibold transition-all ${
+                      isSelected
+                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                        : 'bg-white hover:bg-amber-100/50 text-stone-800 border-stone-200'
+                    }`}
+                  >
+                    <span className="text-xl mb-0.5">{dp.avatar}</span>
+                    <span className="font-bold">{dp.name} ({dp.age})</span>
+                    <span
+                      className={`text-[10px] mt-0.5 ${
+                        isSelected ? 'text-amber-100' : 'text-stone-500'
+                      }`}
+                    >
+                      {dp.allergens.length > 0
+                        ? `${dp.allergens.length} ׳׳׳¨׳’׳™׳•׳×`
+                        : '׳׳׳ ׳׳׳¨׳’׳™׳”'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Child Details */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                ׳©׳ ׳”׳™׳׳“/׳”
+              </label>
+              <input
+                type="text"
+                value={profileDraft.name}
+                onChange={(e) =>
+                  setProfileDraft((prev) => ({ ...prev, name: e.target.value }))
+                }
+                className="w-full px-3 py-2 rounded-xl border border-stone-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 text-sm font-medium"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                ׳’׳™׳ (׳©׳ ׳™׳)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={18}
+                value={profileDraft.age || ''}
+                onChange={(e) =>
+                  setProfileDraft((prev) => ({
+                    ...prev,
+                    age: parseInt(e.target.value, 10) || 0,
+                  }))
+                }
+                className="w-full px-3 py-2 rounded-xl border border-stone-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 text-sm font-medium"
+              />
+            </div>
+          </div>
+
+          {/* Allergens Checklist */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-xs font-bold text-stone-900 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-rose-500" />
+                ׳¨׳©׳™׳׳× ׳׳׳¨׳’׳™׳•׳× ׳׳׳–׳•׳ (׳”׳—׳¨׳’׳” ׳׳•׳—׳׳˜׳×):
+              </label>
+              <span className="text-[11px] text-rose-600 font-semibold">
+                {profileDraft.allergens.length} ׳ ׳‘׳—׳¨׳• ׳׳”׳—׳¨׳’׳”
+              </span>
+            </div>
+            <p className="text-[11px] text-stone-500 mb-2">
+              ׳›׳ ׳—׳׳•׳₪׳” ׳”׳׳›׳™׳׳” ׳׳• ׳¢׳׳•׳׳” ׳׳”׳›׳™׳ ׳¨׳›׳™׳‘׳™׳ ׳׳׳• ׳×׳¡׳•׳ ׳ ׳‘׳׳•׳₪׳ ׳׳•׳—׳׳˜ ׳׳₪׳ ׳™ ׳”׳¦׳’׳× ׳”׳”׳׳׳¦׳•׳×.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {ALLERGENS_LIST.map((allergen) => {
+                const isChecked = profileDraft.allergens.includes(allergen.id);
+                return (
+                  <button
+                    key={allergen.id}
+                    type="button"
+                    onClick={() => toggleAllergen(allergen.id)}
+                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-right transition-all ${
+                      isChecked
+                        ? 'bg-rose-50 border-rose-300 text-rose-950 font-semibold'
+                        : 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-700'
+                    }`}
+                  >
+                    <div
+                      className={`w-4 h-4 mt-0.5 rounded-md flex items-center justify-center border shrink-0 transition-colors ${
+                        isChecked
+                          ? 'bg-rose-500 border-rose-600 text-white'
+                          : 'border-stone-300 bg-white'
+                      }`}
+                    >
+                      {isChecked && <CheckCircle2 className="w-3.5 h-3.5" />}
+                    </div>
+                    <div>
+                      <div className="font-bold text-xs">{allergen.labelHe}</div>
+                      <div className="text-[10px] text-stone-500 leading-tight">
+                        {allergen.descriptionHe}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Custom Dietary Restrictions */}
+          <div>
+            <label className="block text-xs font-bold text-stone-800 mb-1.5">
+              ׳”׳’׳‘׳׳•׳× ׳×׳–׳•׳ ׳×׳™׳•׳× ׳ ׳•׳¡׳₪׳•׳× ׳׳• ׳”׳¢׳“׳₪׳•׳× ׳׳™׳•׳—׳“׳•׳×:
+            </label>
+            <form onSubmit={handleAddRestriction} className="flex gap-2 mb-2">
+              <input
+                type="text"
+                placeholder="׳׳“׳•׳’׳׳”: ׳׳׳ ׳¡׳•׳›׳¨ ׳׳‘׳, ׳¦׳׳—׳•׳ ׳™, ׳›׳©׳¨..."
+                value={newRestriction}
+                onChange={(e) => setNewRestriction(e.target.value)}
+                className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-stone-200 focus:border-amber-500 focus:ring-1 focus:ring-amber-200"
+              />
+              <button
+                type="submit"
+                className="px-3 py-1.5 bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold rounded-xl flex items-center gap-1 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                ׳”׳•׳¡׳£
+              </button>
+            </form>
+            {profileDraft.customDietaryRestrictions &&
+              profileDraft.customDietaryRestrictions.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {profileDraft.customDietaryRestrictions.map((item, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-100 border border-stone-200 text-xs font-medium text-stone-800"
+                    >
+                      {item}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveRestriction(idx)}
+                        className="text-stone-400 hover:text-rose-500"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+          </div>
+
+          {/* Configurable Number of Suggestions */}
+          <div className="bg-stone-50 p-3 rounded-2xl border border-stone-200 flex items-center justify-between gap-4">
+            <div>
+              <div className="font-bold text-xs text-stone-900 flex items-center gap-1.5">
+                <Sliders className="w-4 h-4 text-amber-600" />
+                ׳׳¡׳₪׳¨ ׳—׳׳•׳₪׳•׳× ׳׳”׳¦׳’׳” (׳‘׳¨׳™׳¨׳× ׳׳—׳“׳: 3)
+              </div>
+              <p className="text-[11px] text-stone-500">
+                ׳‘׳—׳¨׳• ׳›׳׳” ׳—׳׳•׳₪׳•׳× ׳‘׳¨׳™׳׳•׳× ׳™׳¡׳•׳ ׳ ׳• ׳•׳™׳•׳¦׳’׳• ׳‘׳›׳ ׳‘׳§׳©׳” (1 ׳¢׳“ 5)
+              </p>
+            </div>
+            <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-stone-200 shadow-2xs">
+              {[1, 2, 3, 4, 5].map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => onUpdateSuggestionCount(num)}
+                  className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors ${
+                    suggestionCount === num
+                      ? 'bg-amber-500 text-white'
+                      : 'text-stone-600 hover:bg-stone-100'
+                  }`}
+                >
+                  {num}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Parent Context Note Setting */}
+          <div>
+            <label className="block text-xs font-bold text-stone-800 mb-1">
+              ׳”׳¢׳¨׳× ׳”׳•׳¨׳” ׳§׳‘׳•׳¢׳” ׳׳• ׳”׳§׳©׳¨ ׳׳‘׳§׳©׳” (׳׳•׳₪׳¦׳™׳•׳ ׳׳™):
+            </label>
+            <textarea
+              rows={2}
+              value={parentNote}
+              onChange={(e) => onUpdateParentNote(e.target.value)}
+              placeholder="׳׳׳©׳: ׳׳—׳₪׳©׳™׳ ׳׳©׳”׳• ׳©׳•׳§׳•׳׳“׳™ ׳•׳§׳¨׳™׳¨, ׳׳• ׳ ׳©׳ ׳•׳© ׳₪׳¨׳™׳ ׳׳׳—׳”׳´׳¦..."
+              className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 focus:border-amber-500 focus:ring-1 focus:ring-amber-200"
+            />
+          </div>
+
+          {/* Parental Responsibility Disclaimer */}
+          <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200 text-amber-900 text-xs space-y-1">
+            <div className="font-bold flex items-center gap-1.5">
+              <UserCheck className="w-4 h-4 text-amber-700" />
+              ׳׳—׳¨׳™׳•׳× ׳”׳•׳¨׳™׳× ׳•׳‘׳˜׳™׳—׳•׳× ׳׳–׳•׳
+            </div>
+            <p className="text-[11px] text-amber-800 leading-relaxed">
+              ׳”׳׳₪׳׳™׳§׳¦׳™׳” ׳”׳™׳ ׳׳‘-׳˜׳™׳₪׳•׳¡ ׳•׳׳™׳ ׳” ׳׳”׳•׳•׳” ׳×׳—׳׳™׳£ ׳׳™׳™׳¢׳•׳¥ ׳¨׳₪׳•׳׳™, ׳×׳–׳•׳ ׳×׳™ ׳׳• ׳‘׳“׳™׳§׳× ׳×׳•׳•׳™׳•׳× ׳׳–׳•׳.
+              ׳”׳”׳•׳¨׳” ׳׳—׳¨׳׳™ ׳‘׳׳•׳₪׳ ׳‘׳׳¢׳“׳™ ׳׳‘׳“׳•׳§ ׳׳× ׳¨׳©׳™׳׳× ׳”׳¨׳›׳™׳‘׳™׳ ׳•׳׳–׳”׳¨׳•׳× ׳”׳׳׳¨׳’׳ ׳™׳ ׳¢׳ ׳’׳‘׳™ ׳”׳׳•׳¦׳¨ ׳”׳ ׳¨׳›׳©.
+            </p>
+          </div>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="px-5 py-3 border-t border-stone-100 bg-stone-50 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-xs font-semibold text-stone-600 hover:text-stone-900 transition-colors"
+          >
+            ׳‘׳™׳˜׳•׳
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 transition-all"
+          >
+            {saveToast ? (
+              <>
+                <CheckCircle2 className="w-4 h-4" />
+                ׳ ׳©׳׳¨ ׳‘׳”׳¦׳׳—׳”!
+              </>
+            ) : (
+              '׳©׳׳•׳¨ ׳©׳™׳ ׳•׳™׳™׳'
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\PrototypeInfoModal.tsx ===
+import React from 'react';
+import { X, CheckCircle, Database, Cpu, HelpCircle, ShieldAlert, Sparkles } from 'lucide-react';
+
+interface PrototypeInfoModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const PrototypeInfoModal: React.FC<PrototypeInfoModalProps> = ({
+  isOpen,
+  onClose,
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-900/60 backdrop-blur-xs">
+      <div
+        className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col max-h-[90dvh] animate-in fade-in zoom-in-95 duration-150"
+        dir="rtl"
+      >
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between bg-stone-50">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-stone-900">
+                ׳׳•׳“׳•׳× ׳׳‘-׳”׳˜׳™׳₪׳•׳¡ YumWise
+              </h2>
+              <p className="text-xs text-stone-500">׳¡׳˜׳˜׳•׳¡ ׳₪׳¨׳•׳™׳§׳˜ ׳¡׳˜׳•׳“׳ ׳˜׳™׳׳׳™ ׳•׳©׳§׳™׳₪׳•׳× ׳ ׳×׳•׳ ׳™׳</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-full hover:bg-stone-200 text-stone-500 transition-colors"
+            aria-label="׳¡׳’׳™׳¨׳”"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="min-h-0 p-5 overflow-y-auto overscroll-contain space-y-5 text-xs text-stone-700 leading-relaxed text-right">
+          {/* Real Functions Section */}
+          <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+            <span className="font-bold text-emerald-900 flex items-center gap-1.5 text-sm">
+              <CheckCircle className="w-4 h-4 text-emerald-600" />
+              ׳₪׳•׳ ׳§׳¦׳™׳•׳× ׳׳׳™׳×׳™׳•׳× ׳•׳₪׳¢׳™׳׳•׳× ׳‘׳׳‘-׳”׳˜׳™׳₪׳•׳¡
+            </span>
+            <ul className="space-y-1 text-emerald-950 list-disc list-inside">
+              <li>
+                <strong>׳—׳׳•׳₪׳•׳× ׳‘׳›׳×׳™׳‘׳”:</strong> ׳׳—׳¨׳™ ׳׳™׳©׳•׳¨ ׳”׳‘׳§׳©׳”, Gemini ׳™׳•׳¦׳¨ ׳¨׳¢׳™׳•׳ ׳•׳× ׳—׳“׳©׳™׳
+                ׳׳₪׳™ ׳”׳×׳™׳׳•׳¨ ׳©׳”׳•׳§׳׳“ ׳•׳”׳¢׳“׳₪׳•׳× ׳”׳₪׳¨׳•׳₪׳™׳.
+              </li>
+              <li>
+                <strong>׳¦׳™׳•׳¨ ׳•׳§׳•׳:</strong> ׳‘׳¦׳™׳•׳¨ ׳׳•׳¦׳’׳•׳× ׳—׳׳•׳₪׳•׳× ׳׳”׳“׳’׳׳”. ׳׳¡׳ ׳”׳§׳•׳ ׳׳׳₪׳©׳¨ ׳”׳§׳׳˜׳” ׳•׳”׳©׳׳¢׳” ׳‘׳“׳₪׳“׳₪׳.
+              </li>
+              <li>
+                <strong>׳”׳¢׳“׳₪׳•׳× ׳•׳׳׳¨׳’׳ ׳™׳:</strong> ׳”׳’׳“׳¨׳•׳× ׳”׳₪׳¨׳•׳₪׳™׳ ׳׳©׳׳©׳•׳× ׳‘׳‘׳§׳©׳× ׳”׳›׳×׳™׳‘׳”.
+                ׳›׳ ׳”׳¦׳¢׳” ׳©׳ ׳•׳¦׳¨׳” ׳‘׳׳׳¦׳¢׳•׳× Gemini ׳“׳•׳¨׳©׳× ׳‘׳“׳™׳§׳” ׳©׳ ׳”׳”׳•׳¨׳”.
+              </li>
+              <li>
+                <strong>׳”׳×׳׳׳× ׳“׳׳™׳•׳ ׳—׳•׳©׳™:</strong> ׳ ׳™׳×׳•׳— ׳׳¨׳‘׳¢׳” ׳׳׳“׳™׳: ׳˜׳¢׳, ׳׳¨׳§׳, ׳¦׳‘׳¢ ׳•׳¢׳§׳‘׳™׳•׳×/׳˜׳׳₪׳¨׳˜׳•׳¨׳”.
+              </li>
+            </ul>
+          </div>
+
+          {/* Demo Data Section */}
+          <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+            <span className="font-bold text-amber-900 flex items-center gap-1.5 text-sm">
+              <Database className="w-4 h-4 text-amber-600" />
+              ׳ ׳×׳•׳ ׳™ ׳“׳׳• ׳׳¢׳•׳׳× ׳ ׳×׳•׳ ׳™׳ ׳׳׳•׳׳×׳™׳
+            </span>
+            <ul className="space-y-1 text-amber-950 list-disc list-inside">
+              <li>
+                <strong>׳“׳•׳’׳׳׳•׳× ׳‘׳׳¡׳ ׳”׳¦׳™׳•׳¨:</strong> ׳׳™׳•׳¢׳“׳•׳× ׳׳”׳“׳’׳׳× ׳”׳׳׳©׳§.
+              </li>
+              <li>
+                <strong>׳—׳׳•׳₪׳•׳× ׳©׳ ׳•׳¦׳¨׳• ׳‘׳›׳×׳™׳‘׳”:</strong> ׳׳•׳¦׳’׳•׳× ׳¢׳ ׳×׳™׳׳•׳¨ ׳•׳¨׳¢׳™׳•׳ ׳׳”׳’׳©׳”. ׳¢׳¨׳›׳™ ׳×׳–׳•׳ ׳” ׳“׳•׳¨׳©׳™׳ ׳׳§׳•׳¨ ׳׳׳•׳׳×.
+              </li>
+            </ul>
+          </div>
+
+          {/* Future Integrations Needed */}
+          <div className="p-3.5 rounded-2xl bg-stone-100 border border-stone-200 space-y-2">
+            <span className="font-bold text-stone-900 flex items-center gap-1.5 text-sm">
+              <Cpu className="w-4 h-4 text-stone-700" />
+              ׳׳™׳ ׳˜׳’׳¨׳¦׳™׳•׳× ׳”׳ ׳“׳¨׳©׳•׳× ׳׳©׳׳‘׳™ ׳™׳™׳¦׳•׳¨ ׳¢׳×׳™׳“׳™׳™׳
+            </span>
+            <ul className="space-y-1 text-stone-600 list-disc list-inside">
+              <li>
+                ׳—׳™׳‘׳•׳¨ ׳—׳™ ׳-API ׳©׳ ׳׳׳’׳¨ ׳”׳׳–׳•׳ ׳”׳׳׳•׳׳™ ׳©׳ ׳׳©׳¨׳“ ׳”׳‘׳¨׳™׳׳•׳× ׳•׳׳׳’׳¨ ׳‘׳¨׳§׳•׳“׳™׳ ׳™׳©׳¨׳׳׳™ / ׳‘׳™׳ ׳׳׳•׳׳™.
+              </li>
+              <li>
+                ׳‘׳“׳™׳§׳” ׳¨׳’׳•׳׳˜׳•׳¨׳™׳× ׳§׳׳™׳ ׳™׳× ׳©׳ ׳׳׳¨׳’׳•׳׳•׳’ ׳׳•׳׳—׳” ׳•׳×׳–׳•׳ ׳׳™ ׳™׳׳“׳™׳ ׳׳•׳¡׳׳.
+              </li>
+              <li>
+                ׳׳₪׳©׳¨׳•׳× ׳׳¡׳¨׳™׳§׳× ׳‘׳¨׳§׳•׳“ ׳—׳™׳” ׳׳”׳˜׳׳₪׳•׳ ׳›׳“׳™ ׳׳׳׳× ׳׳× ׳¨׳©׳™׳׳× ׳”׳¨׳›׳™׳‘׳™׳ ׳”׳׳“׳•׳™׳§׳× ׳©׳ ׳”׳׳¦׳•׳•׳” ׳‘׳—׳ ׳•׳×.
+              </li>
+              <li>
+                ׳ ׳™׳”׳•׳ ׳—׳©׳‘׳•׳ ׳•׳× ׳׳©׳×׳׳©׳™׳ ׳׳׳•׳‘׳˜׳— (׳”׳’׳ ׳× ׳ ׳×׳•׳ ׳™ ׳§׳˜׳™׳ ׳™׳ ׳•-COPPA/GDPR-K).
+              </li>
+            </ul>
+          </div>
+
+          {/* Medical Disclaimer */}
+          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1">
+            <span className="font-bold flex items-center gap-1">
+              <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
+              ׳”׳‘׳”׳¨׳” ׳¨׳₪׳•׳׳™׳×
+            </span>
+            <p className="text-[11px] leading-relaxed">
+              ׳”׳׳₪׳׳™׳§׳¦׳™׳” ׳׳™׳ ׳” ׳׳”׳•׳•׳” ׳™׳™׳¢׳•׳¥ ׳¨׳₪׳•׳׳™, ׳׳‘׳—׳•׳ ׳׳• ׳×׳—׳׳™׳£ ׳׳§׳¨׳™׳׳× ׳×׳•׳•׳™׳•׳× ׳׳׳¨׳’׳ ׳™׳ ׳¢׳ ׳”׳׳¨׳™׳–׳”.
+              ׳”׳׳—׳¨׳™׳•׳× ׳¢׳ ׳׳™׳©׳•׳¨ ׳”׳׳׳›׳ ׳”׳™׳ ׳‘׳׳¢׳“׳™׳× ׳©׳ ׳”׳”׳•׳¨׳” ׳”׳׳—׳¨׳׳™.
+            </p>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-5 py-3 border-t border-stone-100 bg-stone-50 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-stone-800 text-white font-bold text-xs hover:bg-stone-900 transition-colors"
+          >
+            ׳”׳‘׳ ׳×׳™, ׳×׳•׳“׳”
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\RequestConfirmationModal.tsx ===
+import React, { useState } from 'react';
+import {
+  CheckCircle,
+  Sparkles,
+  Loader2,
+  X,
+  Edit2,
+} from 'lucide-react';
+import { ChildProfile, FoodRequestState } from '../types';
+
+interface RequestConfirmationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  requestState: FoodRequestState;
+  currentProfile: ChildProfile;
+  onConfirmAndGenerate: (confirmedText: string, parentNote?: string) => void;
+  isLoading: boolean;
+}
+
+export const RequestConfirmationModal: React.FC<RequestConfirmationModalProps> = ({
+  isOpen,
+  onClose,
+  requestState,
+  currentProfile,
+  onConfirmAndGenerate,
+  isLoading,
+}) => {
+  const [confirmedText, setConfirmedText] = useState(
+    requestState.confirmedText || requestState.rawInput || ''
+  );
+  const [parentNote, setParentNote] = useState(requestState.parentNote || '');
+
+  if (!isOpen) return null;
+
+  const handleConfirm = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!confirmedText.trim()) return;
+    onConfirmAndGenerate(confirmedText.trim(), parentNote.trim());
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+      <div
+        className="bg-white w-full max-w-md rounded-[32px] shadow-2xl border-4 border-amber-200 overflow-hidden flex flex-col max-h-[90dvh]"
+        dir="rtl"
+      >
+        {/* Top Header */}
+        <div className="shrink-0 px-5 py-3.5 border-b-2 border-amber-100 flex items-center justify-between bg-amber-50/70">
+          <div className="flex items-center gap-2">
+            <span className="text-2xl">ג¨</span>
+            <h2 className="text-lg font-black text-stone-900">
+              ׳–׳” ׳׳” ׳©׳‘׳™׳§׳©׳×׳?
+            </h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-white hover:bg-stone-100 border border-stone-200 flex items-center justify-center text-stone-500 cursor-pointer"
+            aria-label="׳¡׳’׳™׳¨׳”"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleConfirm} className="min-h-0 p-5 overflow-y-auto overscroll-contain space-y-4 text-right">
+          {/* Drawing Preview if came from canvas */}
+          {requestState.inputType === 'draw' && requestState.drawingImageBase64 && (
+            <div className="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 flex items-center gap-3">
+              <img
+                src={requestState.drawingImageBase64}
+                alt="׳¦׳™׳•׳¨"
+                className="w-16 h-16 object-contain rounded-xl border border-amber-300 bg-white p-1 shrink-0"
+              />
+              <div className="text-xs text-stone-700">
+                <span className="font-bold text-amber-900 block">׳”׳¦׳™׳•׳¨ ׳©׳׳›׳:</span>
+                <span>{requestState.rawInput || '׳׳׳›׳ ׳˜׳¢׳™׳'}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Child Request Text Input */}
+          <div>
+            <label className="text-xs font-black text-stone-700 block mb-1">
+              ׳©׳ ׳”׳׳׳›׳:
+            </label>
+            <input
+              type="text"
+              maxLength={1000}
+              required
+              value={confirmedText}
+              onChange={(e) => setConfirmedText(e.target.value)}
+              placeholder="׳׳׳©׳: ׳©׳•׳§׳•׳׳“, ׳’׳׳™׳“׳”, ׳¦'׳™׳₪׳¡..."
+              className="w-full px-4 py-3 text-lg font-black text-stone-900 bg-amber-50/40 rounded-2xl border-2 border-amber-300 focus:border-orange-500 focus:ring-4 focus:ring-orange-100 transition-all"
+            />
+          </div>
+
+          {/* Buttons */}
+          <div className="pt-2 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-3 text-xs font-black text-stone-600 hover:bg-stone-100 rounded-2xl transition-colors cursor-pointer"
+            >
+              ׳—׳–׳¨׳”
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading || !confirmedText.trim()}
+              className="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-base shadow-lg shadow-orange-300 disabled:opacity-40 flex items-center justify-center gap-2 transition-all active:scale-95 bubbly-button cursor-pointer"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>׳׳—׳₪׳© ׳—׳׳•׳₪׳•׳×...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-5 h-5" />
+                  <span>׳׳¦׳ ׳׳™ ׳—׳׳•׳₪׳•׳×! נ˜‹</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+=== C:\Users\User\Desktop\University_FinalProject\yumwise-remix-streamlit\frontend\src\components\ResultsView.tsx ===
+import React from 'react';
+import {
+  CheckCircle2,
+  AlertCircle,
+  Sparkles,
+  ArrowRight,
+  ShieldCheck,
+  ShieldAlert,
+  ThumbsUp,
+  ChefHat,
+  Database,
+} from 'lucide-react';
+import { ChildProfile, SuggestionItem } from '../types';
+
+interface ResultsViewProps {
+  childRequest: string;
+  parentNote?: string;
+  currentProfile: ChildProfile;
+  suggestions: SuggestionItem[];
+  expectedCount: number;
+  isLoading: boolean;
+  message?: string;
+  error?: string;
+  onNewRequest: () => void;
+  onToggleParentApproval: (suggestionId: string) => void;
+  onOpenProfileSettings: () => void;
+}
+
+export const ResultsView: React.FC<ResultsViewProps> = ({
+  childRequest,
+  parentNote,
+  currentProfile,
+  suggestions,
+  expectedCount,
+  isLoading,
+  message,
+  error,
+  onNewRequest,
+  onToggleParentApproval,
+  onOpenProfileSettings,
+}) => {
+  return (
+    <div className="space-y-6 text-right animate-in fade-in duration-200" dir="rtl">
+      {/* Request Recap Card */}
+      <div className="bg-white rounded-3xl border-2 border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-xl">ג¨</span>
+            <h2 className="text-lg font-black text-slate-900">
+              ׳”׳—׳׳•׳₪׳•׳× ׳”׳׳•׳‘׳™׳׳•׳× ׳¢׳‘׳•׳¨:{' '}
+              <span className="text-[#FF6B4A] underline underline-offset-4 decoration-orange-300">
+                "{childRequest}"
+              </span>
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <span>
+              ׳”׳×׳׳׳” ׳¢׳‘׳•׳¨: <strong>{currentProfile.name}</strong> (׳’׳™׳ {currentProfile.age})
+            </span>
+            {currentProfile.allergens.length > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">
+                ׳׳׳¨׳’׳ ׳™׳ ׳׳”׳—׳¨׳’׳”: {currentProfile.allergens.join(', ')}
+              </span>
+            )}
+            {parentNote && (
+              <span className="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-900 border border-teal-200">
+                ׳”׳¢׳¨׳× ׳”׳•׳¨׳”: "{parentNote}"
+              </span>
+            )}
+            {suggestions.length > 0 && <span>׳”׳—׳׳•׳₪׳•׳× ׳ ׳•׳¦׳¨׳• ׳‘׳׳׳¦׳¢׳•׳× Gemini</span>}
+          </div>
+        </div>
+
+        <button
+          onClick={onNewRequest}
+          className="self-stretch sm:self-auto px-4 py-2.5 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs flex items-center justify-center gap-1.5 bubbly-button cursor-pointer"
+        >
+          <ArrowRight className="w-4 h-4" />
+          ׳‘׳§׳©׳” ׳—׳“׳©׳”
+        </button>
+      </div>
+
+      {/* Parental Responsibility Top Notice */}
+      {suggestions.length > 0 && (
+        <div className="p-3.5 rounded-2xl bg-teal-50/80 border border-teal-200 flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
+          <div className="text-xs text-teal-950 leading-relaxed">
+            <span className="font-bold">׳׳—׳¨׳™׳•׳× ׳”׳”׳•׳¨׳” ׳׳׳™׳©׳•׳¨ ׳¡׳•׳₪׳™: </span>
+            ׳”׳₪׳¨׳•׳₪׳™׳ ׳׳©׳׳© ׳׳™׳¦׳™׳¨׳× ׳”׳”׳¦׳¢׳•׳×. ׳׳₪׳ ׳™ ׳”׳”׳’׳©׳” ׳™׳© ׳׳‘׳“׳•׳§ ׳׳× ׳”׳¨׳›׳™׳‘׳™׳ ׳•׳׳× ׳¡׳™׳׳•׳ ׳”׳׳׳¨׳’׳ ׳™׳ ׳©׳ ׳”׳׳•׳¦׳¨ ׳‘׳₪׳•׳¢׳.
+          </div>
+        </div>
+      )}
+
+      {/* Loading Skeleton State */}
+      {isLoading && (
+        <div className="space-y-4">
+          {Array.from({ length: expectedCount }, (_, index) => (
+            <div
+              key={index}
+              className="bg-white rounded-3xl border-2 border-slate-200 p-5 animate-pulse space-y-3"
+            >
+              <div className="h-6 w-1/3 bg-teal-100 rounded-lg" />
+              <div className="h-4 w-3/4 bg-slate-100 rounded-lg" />
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <div className="h-16 bg-slate-50 rounded-xl" />
+                <div className="h-16 bg-slate-50 rounded-xl" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* No Safe Alternatives State */}
+      {!isLoading && suggestions.length === 0 && (
+        <div className="bg-white rounded-3xl border-2 border-dashed border-rose-200 p-8 text-center space-y-4 shadow-sm">
+          <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto text-2xl">
+            נ›¡ן¸
+          </div>
+          <div>
+            <h3 className="text-lg font-black text-slate-900 mb-1">
+              {error ? '׳”׳—׳™׳₪׳•׳© ׳׳ ׳”׳¦׳׳™׳—' : '׳׳ ׳ ׳׳¦׳׳• ׳—׳׳•׳₪׳•׳× ׳׳×׳׳™׳׳•׳×'}
+            </h3>
+            <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+              {error || message || '׳׳₪׳©׳¨ ׳׳ ׳¡׳— ׳׳× ׳”׳‘׳§׳©׳” ׳׳—׳“׳© ׳׳• ׳׳‘׳—׳•׳¨ ׳׳׳›׳ ׳׳—׳¨.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              onClick={onOpenProfileSettings}
+              className="px-4 py-2.5 min-h-[48px] rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs shadow-xs bubbly-button cursor-pointer"
+            >
+              ׳¢׳¨׳•׳ ׳”׳’׳“׳¨׳•׳× ׳₪׳¨׳•׳₪׳™׳ ׳•׳׳׳¨׳’׳™׳•׳×
+            </button>
+            <button
+              onClick={onNewRequest}
+              className="px-4 py-2.5 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs bubbly-button cursor-pointer"
+            >
+              ׳ ׳¡׳” ׳׳‘׳§׳© ׳׳׳›׳ ׳׳—׳¨
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* List of Suggestion Cards with 35ms Staggered Reveal */}
+      {!isLoading && suggestions.length > 0 && (
+        <div className="space-y-5">
+          {suggestions.map((sug, index) => {
+            const item = sug.foodItem;
+            const isApproved = sug.parentApproved;
+            const hasVerifiedNutrition = item.isVerifiedData && item.nutritionFacts;
+
+            return (
+              <div
+                key={sug.id}
+                style={{ animationDelay: `${index * 35}ms` }}
+                className={`animate-stagger-in bg-white rounded-3xl border-2 transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md ${
+                  isApproved
+                    ? 'border-emerald-500 ring-3 ring-emerald-200/70'
+                    : 'border-slate-200'
+                }`}
+              >
+                {/* Card Top Banner */}
+                <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gradient-to-r from-teal-50/40 via-white to-transparent">
+                  <div className="flex items-center gap-3">
+                    <span className="text-3xl p-2.5 rounded-2xl bg-teal-50 border border-teal-200 shrink-0">
+                      {item.emoji}
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-black text-teal-800 bg-teal-100/80 px-2.5 py-0.5 rounded-full">
+                          ׳”׳¦׳¢׳” #{index + 1} ג€¢ {item.category}
+                        </span>
+                      </div>
+                      <h3 className="text-lg font-black text-slate-900 mt-0.5">
+                        {item.nameHe}
+                      </h3>
+                      <p className="text-xs text-slate-600 font-medium">{item.descriptionHe}</p>
+                    </div>
+                  </div>
+
+                  {/* Parent Approval Button */}
+                  <button
+                    type="button"
+                    onClick={() => onToggleParentApproval(sug.id)}
+                    className={`w-full sm:w-auto px-4 py-2.5 min-h-[48px] rounded-2xl text-xs font-black flex items-center justify-center gap-1.5 shadow-2xs bubbly-button cursor-pointer ${
+                      isApproved
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300'
+                    }`}
+                  >
+                    {isApproved ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" />
+                        ׳׳•׳©׳¨ ׳¢׳´׳™ ׳”׳•׳¨׳” ג“
+                      </>
+                    ) : (
+                      <>
+                        <ThumbsUp className="w-3.5 h-3.5" />
+                        ׳׳©׳¨ ׳—׳׳•׳₪׳” ׳–׳•
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="p-4 sm:p-5 space-y-4">
+                  {/* Allergen Status Pill */}
+                  <div>
+                    {sug.allergenReport.needsParentVerification ? (
+                      <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 flex items-start gap-2.5">
+                        <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div className="text-xs space-y-0.5">
+                          <span className="font-bold">
+                            ׳‘׳“׳™׳§׳× ׳׳׳¨׳’׳ ׳™׳: ׳“׳•׳¨׳© ׳׳™׳׳•׳× ׳”׳•׳¨׳” ׳¢׳ ׳’׳‘׳™ ׳”׳׳¨׳™׳–׳”
+                          </span>
+                          <p className="text-[11px] text-amber-900">
+                            {sug.allergenReport.verificationReason ||
+                              '׳¡׳˜׳˜׳•׳¡ ׳׳׳¨׳’׳ ׳™׳ ׳©׳ ׳₪׳¨׳™׳˜ ׳–׳” ׳˜׳¨׳ ׳׳•׳׳× ׳‘׳׳•׳₪׳ ׳¨׳©׳׳™. ׳™׳© ׳׳‘׳“׳•׳§ ׳׳–׳”׳¨׳•׳× ׳׳׳¨׳’׳ ׳™׳ ׳‘׳¢׳× ׳”׳§׳ ׳™׳™׳”.'}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex items-start gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <div className="text-xs space-y-0.5">
+                          <span className="font-bold">
+                            ׳‘׳“׳™׳§׳× ׳׳׳¨׳’׳ ׳™׳: ׳¢׳•׳׳“ ׳‘׳”׳’׳“׳¨׳•׳× ׳”׳₪׳¨׳•׳₪׳™׳ ׳©׳ ׳‘׳“׳§׳•
+                          </span>
+                          <p className="text-[11px] text-emerald-800">
+                            ׳׳ ׳ ׳׳¦׳׳• ׳¨׳›׳™׳‘׳™ {currentProfile.allergens.join(', ')} ׳‘׳₪׳¨׳™׳˜ ׳–׳”.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Resemblance Breakdown */}
+                  <div className="bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200 space-y-2">
+                    <span className="block text-xs font-black text-slate-900">
+                      ׳׳™׳ ׳”׳—׳׳•׳₪׳” ׳”׳–׳• ׳׳–׳›׳™׳¨׳” ׳׳× ׳”׳—׳©׳§ ׳-"{childRequest}"?
+                    </span>
+                    <p className="text-xs text-slate-600 font-medium">
+                      {sug.resemblance.summary}
+                    </p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
+                      <div className="p-2.5 rounded-xl bg-white border border-slate-200">
+                        <span className="font-bold text-teal-800 block mb-0.5">
+                          נ‘… {sug.resemblance.taste}
+                        </span>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-white border border-slate-200">
+                        <span className="font-bold text-[#FF6B4A] block mb-0.5">
+                          ג¨ {sug.resemblance.texture}
+                        </span>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-white border border-slate-200">
+                        <span className="font-bold text-slate-800 block mb-0.5">
+                          נ¨ {sug.resemblance.color}
+                        </span>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-white border border-slate-200">
+                        <span className="font-bold text-slate-800 block mb-0.5">
+                          נ¡ן¸ {sug.resemblance.consistency}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Nutrition Comparison */}
+                  <div className="pt-1">
+                    {hasVerifiedNutrition ? (
+                      <div className="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200 text-teal-950 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-teal-900 flex items-center gap-1.5">
+                            <Database className="w-4 h-4 text-teal-700" />
+                            ׳׳™׳“׳¢ ׳×׳–׳•׳ ׳×׳™ ׳׳׳•׳׳× ׳׳׳§׳•׳¨ ׳¨׳©׳׳™
+                          </span>
+                          <span className="text-[10px] font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-full border border-teal-300">
+                            ׳ ׳×׳•׳ ׳™׳ ׳׳׳•׳׳×׳™׳
+                          </span>
+                        </div>
+
+                        <p className="text-[11px] text-teal-800 font-semibold">
+                          ׳׳§׳•׳¨ ׳”׳ ׳×׳•׳ ׳™׳: {item.nutritionDataSource}
+                        </p>
+
+                        <div className="grid grid-cols-3 gap-2 py-1 text-center">
+                          <div className="bg-white/90 p-2 rounded-xl border border-teal-200">
+                            <span className="text-[10px] text-slate-500 block">׳§׳׳•׳¨׳™׳•׳×</span>
+                            <span className="text-xs font-black text-slate-900">
+                              {item.nutritionFacts?.calories} ׳§׳§"׳
+                            </span>
+                          </div>
+                          <div className="bg-white/90 p-2 rounded-xl border border-teal-200">
+                            <span className="text-[10px] text-slate-500 block">׳¡׳™׳‘׳™׳</span>
+                            <span className="text-xs font-black text-slate-900">
+                              {item.nutritionFacts?.fiberGrams} ׳’׳¨׳³
+                            </span>
+                          </div>
+                          <div className="bg-white/90 p-2 rounded-xl border border-teal-200">
+                            <span className="text-[10px] text-slate-500 block">׳¡׳•׳›׳¨ ׳׳•׳¡׳£</span>
+                            <span className="text-xs font-black text-emerald-700">
+                              {item.nutritionFacts?.addedSugarGrams || 0} ׳’׳¨׳³
+                            </span>
+                          </div>
+                        </div>
+
+                        <ul className="text-xs space-y-1 list-disc list-inside text-teal-900 font-medium">
+                          {item.nutritionFacts?.highlightsHe.map((hl, i) => (
+                            <li key={i}>{hl}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <div className="p-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-700 flex items-start gap-2.5">
+                        <AlertCircle className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+                        <div className="text-xs space-y-0.5">
+                          <span className="font-bold text-slate-800">
+                            ׳”׳¢׳¨׳ ׳”׳×׳–׳•׳ ׳×׳™ ׳׳ ׳׳•׳׳× ׳‘׳׳׳’׳¨ ׳¨׳©׳׳™
+                          </span>
+                          <p className="text-[11px] text-slate-600 leading-relaxed">
+                            ׳”׳”׳¦׳¢׳” ׳׳×׳‘׳¡׳¡׳× ׳¢׳ ׳“׳׳™׳•׳ ׳‘׳˜׳¢׳, ׳‘׳׳¨׳§׳ ׳׳• ׳‘׳”׳’׳©׳”.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Kitchen Prep Idea */}
+                  {item.prepIdeaHe && (
+                    <div className="flex items-start gap-2 p-3 rounded-xl bg-orange-50/70 border border-orange-200 text-xs text-slate-900 font-medium">
+                      <ChefHat className="w-4 h-4 text-[#FF6B4A] shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-bold">׳¨׳¢׳™׳•׳ ׳§׳ ׳׳”׳›׳ ׳” ׳׳• ׳”׳’׳©׳” ׳™׳—׳“ ׳¢׳ ׳”׳™׳׳“: </span>
+                        {item.prepIdeaHe}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Floating Action Button */}
+      <div className="pt-4 flex justify-center">
+        <button
+          onClick={onNewRequest}
+          className="px-6 py-4 min-h-[60px] rounded-2xl bg-gradient-to-r from-[#FF6B4A] to-orange-500 hover:from-orange-600 hover:to-[#FF6B4A] text-white font-black text-sm shadow-md shadow-orange-200 flex items-center gap-2 bubbly-button cursor-pointer"
+        >
+          <Sparkles className="w-4 h-4" />
+          ׳—׳™׳₪׳•׳© ׳—׳׳•׳₪׳” ׳׳׳׳›׳ ׳ ׳•׳¡׳£
+        </button>
+      </div>
+    </div>
+  );
+};
