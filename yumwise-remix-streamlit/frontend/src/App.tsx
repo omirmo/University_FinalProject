@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Header } from './components/Header';
 import { ParentAreaView } from './components/ParentAreaView';
 import { ParentPasscodeModal } from './components/ParentPasscodeModal';
@@ -16,7 +16,7 @@ import { ResultsView } from './components/ResultsView';
 import { RecipeScreen } from './components/RecipeScreen';
 import { DEMO_PROFILES } from './data/foodCatalog';
 import { ChildProfile, FoodRequestState, SuggestionItem } from './types';
-import { fetchAlternativesApi } from './services/apiClient';
+import { fetchAlternativesApi, subscribeToSttAvailability } from './services/apiClient';
 
 /** Cute Smiling Avocado Chef Mascot SVG */
 const AvocadoChefMascot: React.FC = () => (
@@ -82,6 +82,9 @@ const AvocadoChefMascot: React.FC = () => (
 );
 
 export default function App() {
+  const [sttAvailable, setSttAvailable] = useState(false);
+  useEffect(() => subscribeToSttAvailability(setSttAvailable), []);
+
   // Profiles and Settings State
   const [currentProfile, setCurrentProfile] = useState<ChildProfile>(DEMO_PROFILES[0]);
   const [suggestionCount, setSuggestionCount] = useState<number>(3);
@@ -356,6 +359,8 @@ export default function App() {
           <ChildInputVoice
             onBack={() => setChildScreen('home')}
             onSwitchToText={() => setChildScreen('text')}
+            onTranscription={handleSubmitText}
+            sttAvailable={sttAvailable}
           />
         ) : (
           /* VIEW 5: FRONT PAGE - AVOCADO CHEF + VIBRANT YELLOW GREETING + 3 TACTILE BUTTONS */

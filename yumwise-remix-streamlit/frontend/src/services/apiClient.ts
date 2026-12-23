@@ -6,9 +6,22 @@ export interface AlternativesResponse {
   error?: string;
 }
 
+interface BackendResponse extends Partial<AlternativesResponse> {
+  transcription?: string;
+}
+
+let sttAvailable = false;
+const availabilityListeners = new Set<(available: boolean) => void>();
+
+export function subscribeToSttAvailability(listener: (available: boolean) => void) {
+  availabilityListeners.add(listener);
+  listener(sttAvailable);
+  return () => { availabilityListeners.delete(listener); };
+}
+
 let pending: {
   id: string;
-  resolve: (response: AlternativesResponse) => void;
+  resolve: (response: BackendResponse) => void;
   reject: (error: Error) => void;
   timeout: number;
 } | undefined;
@@ -34,6 +47,8 @@ export function connectToStreamlit() {
         event.data?.type !== 'streamlit:render') return;
 
     syncHeight();
+    sttAvailable = event.data.args?.stt_available === true;
+    availabilityListeners.forEach(listener => listener(sttAvailable));
     const reply = event.data.args?.reply;
     if (!pending || !reply || reply.id !== pending.id) return;
 
@@ -51,11 +66,7 @@ export function connectToStreamlit() {
   syncHeight();
 }
 
-export function fetchAlternativesApi(
-  childProfile: ChildProfile,
-  childRequest: string,
-  maxSuggestions: number,
-): Promise<AlternativesResponse> {
+function sendRequest(payload: object, timeoutMs: number): Promise<BackendResponse> {
   if (window.parent === window) {
     return Promise.reject(new Error('כדי לקבל חלופות, פתחו את YumWise דרך Streamlit.'));
   }
@@ -70,18 +81,49 @@ export function fetchAlternativesApi(
     const timeout = window.setTimeout(() => {
       pending = undefined;
       reject(new Error('התשובה התעכבה. נסו שוב בעוד רגע.'));
-    }, 60000);
+    }, timeoutMs);
     pending = { id, resolve, reject, timeout };
     send('streamlit:setComponentValue', {
       dataType: 'json',
       value: {
         id,
-        inputType: 'text',
-        childRequest,
-        allergens: childProfile.allergens,
-        dietaryRestrictions: childProfile.customDietaryRestrictions,
-        maxSuggestions,
+        ...payload,
       },
     });
   });
+}
+
+export async function fetchAlternativesApi(
+  childProfile: ChildProfile,
+  childRequest: string,
+  maxSuggestions: number,
+): Promise<AlternativesResponse> {
+  const response = await sendRequest({
+    inputType: 'text', childRequest,
+    allergens: childProfile.allergens,
+    dietaryRestrictions: childProfile.customDietaryRestrictions,
+    maxSuggestions,
+  }, 60000);
+  return { suggestions: response.suggestions ?? [], message: response.message };
+}
+
+export async function transcribeAudioApi(audio: Blob): Promise<string> {
+  if (!sttAvailable) throw new Error('שירות התמלול אינו זמין כרגע.');
+  if (!audio.size) throw new Error('לא התקבלה הקלטה תקינה.');
+  if (audio.size > 10 * 1024 * 1024) throw new Error('ההקלטה ארוכה מדי.');
+  const audioBase64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        reject(new Error('לא הצלחנו לקרוא את ההקלטה.'));
+        return;
+      }
+      resolve(reader.result.substring(reader.result.indexOf(',') + 1));
+    };
+    reader.onerror = () => reject(new Error('לא הצלחנו לקרוא את ההקלטה.'));
+    reader.readAsDataURL(audio);
+  });
+  const response = await sendRequest({ inputType: 'voice', audio: audioBase64 }, 150000);
+  if (!response.transcription?.trim()) throw new Error('לא התקבל תמלול.');
+  return response.transcription.trim();
 }
