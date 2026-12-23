@@ -12,6 +12,8 @@ from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
 from streamlit.components.v1 import declare_component
 
+from stt_client import is_stt_available, transcribe_audio
+
 ROOT = Path(__file__).resolve().parent
 #DEFAULT_MODEL = "gemini-4-hydrogen"  - currently on hold due to not working well with the API, gets "503 error"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
@@ -332,6 +334,29 @@ def gemini_error_message(error: errors.APIError) -> str:
 
 def generate_reply(request: dict) -> dict:
     request_id = request["id"]
+    if request.get("inputType") == "voice":
+        audio = request.get("audio")
+
+        if not isinstance(audio, str) or not audio:
+            return {
+                "id": request_id,
+                "error": "לא התקבלה הקלטה תקינה.",
+            }
+
+        try:
+            text = transcribe_audio(audio)
+
+            return {
+                "id": request_id,
+                "transcription": text,
+            }
+
+        except (RuntimeError, ValueError):
+            return {
+                "id": request_id,
+                "error": "שירות התמלול אינו זמין או שהתמלול נכשל. נסו שוב או השתמשו בכתיבה.",
+            }
+            
     try:
         payload = WritingRequest.model_validate(request)
     except ValidationError:
@@ -384,14 +409,32 @@ def main() -> None:
         }
         </style>
     """)
-    interface = declare_component("yumwise_remix", path=ROOT / "frontend" / "dist")
-    reply = st.session_state.get("gemini_reply")
-    request = interface(key="yumwise", reply=reply, default=None)
-    if not isinstance(request, dict) or not isinstance(request.get("id"), str):
-        return
-    if reply is None or request["id"] != reply["id"]:
-        st.session_state["gemini_reply"] = generate_reply(request)
-        st.rerun()
+    interface = declare_component(
+        "yumwise_remix",
+        path=ROOT / "frontend" / "dist"
+    )
+
+    @st.fragment(run_every=5)
+    def render_interface():
+        reply = st.session_state.get("gemini_reply")
+
+        request = interface(
+            key="yumwise",
+            reply=reply,
+            stt_available=is_stt_available(),
+            default=None
+        )
+
+        if not isinstance(request, dict) or not isinstance(request.get("id"), str):
+            return
+
+        if reply is None or request["id"] != reply["id"]:
+            st.session_state["gemini_reply"] = generate_reply(request)
+            st.rerun(scope="app")
+
+    render_interface()
+
+
 
 
 if __name__ == "__main__":
