@@ -8,6 +8,7 @@ export interface AlternativesResponse {
 
 interface BackendResponse extends Partial<AlternativesResponse> {
   transcription?: string;
+  recognizedFood?: string;
 }
 
 let sttAvailable = false;
@@ -126,4 +127,15 @@ export async function transcribeAudioApi(audio: Blob): Promise<string> {
   const response = await sendRequest({ inputType: 'voice', audio: audioBase64 }, 150000);
   if (!response.transcription?.trim()) throw new Error('לא התקבל תמלול.');
   return response.transcription.trim();
+}
+
+export async function recognizeDrawingApi(
+  imageBase64: string
+): Promise<string> {
+  const response = await sendRequest(
+    { inputType: 'recognize-drawing', imageBase64 },
+    60000
+  );
+
+  return response.recognizedFood?.trim() ?? '';
 }

@@ -16,7 +16,11 @@ import { ResultsView } from './components/ResultsView';
 import { RecipeScreen } from './components/RecipeScreen';
 import { DEMO_PROFILES } from './data/foodCatalog';
 import { ChildProfile, FoodRequestState, SuggestionItem } from './types';
-import { fetchAlternativesApi, subscribeToSttAvailability } from './services/apiClient';
+import {
+  fetchAlternativesApi,
+  subscribeToSttAvailability,
+  recognizeDrawingApi,
+} from './services/apiClient';
 
 /** Cute Smiling Avocado Chef Mascot SVG */
 const AvocadoChefMascot: React.FC = () => (
@@ -199,47 +203,31 @@ export default function App() {
 
   // Handle Drawing Submission -> Recognize what was drawn & generate coordinated swaps
   const handleSubmitDrawing = async (base64Png: string) => {
+    setIsConfirmationOpen(false);
     setLastDrawingImage(base64Png);
     setIsRecognizingDrawing(true);
 
     let recognizedFood = '';
-    try {
-      const response = await fetch('/api/recognize-drawing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageBase64: base64Png }),
-      });
 
-      if (response.ok) {
-        const data = await response.json();
-        recognizedFood = (
-          data.recognizedFood ||
-          data.food ||
-          data.text ||
-          data.label ||
-          ''
-        ).trim();
-      }
-    } catch {
-      recognizedFood = '';
+    try {
+      recognizedFood = await recognizeDrawingApi(base64Png);
+    } catch (error) {
+      window.alert(
+        error instanceof Error ? error.message : 'זיהוי הציור נכשל.'
+      );
     } finally {
       setIsRecognizingDrawing(false);
     }
 
-    if (recognizedFood) {
-      // Directly generate healthy swaps coordinated with the recognized drawing
-      await generateSuggestionsForFood(recognizedFood, base64Png);
-    } else {
-      // Fallback: let the child confirm/label the drawing before generating
-      setRequestState({
-        inputType: 'draw',
-        rawInput: '',
-        parentNote,
-        confirmedText: '',
-        drawingImageBase64: base64Png,
-      });
-      setIsConfirmationOpen(true);
-    }
+    setRequestState({
+      inputType: 'draw',
+      rawInput: recognizedFood,
+      confirmedText: recognizedFood,
+      parentNote,
+      drawingImageBase64: base64Png,
+    });
+
+    setIsConfirmationOpen(true);
   };
 
   // Handle Text Submission
@@ -461,7 +449,7 @@ export default function App() {
       </main>
 
       {/* Confirmation & Edit Modal */}
-      {requestState && (
+      {isConfirmationOpen && requestState && (
         <RequestConfirmationModal
           isOpen={isConfirmationOpen}
           onClose={() => setIsConfirmationOpen(false)}

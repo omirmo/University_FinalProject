@@ -6,3 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Include the built Streamlit frontend
+!yumwise-remix-streamlit/frontend/dist/
+!yumwise-remix-streamlit/frontend/dist/**

@@ -11,6 +11,8 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
 from streamlit.components.v1 import declare_component
+import base64
+import binascii
 
 from stt_client import is_stt_available, transcribe_audio
 
@@ -331,9 +333,72 @@ def gemini_error_message(error: errors.APIError) -> str:
     }
     return messages.get(error.code, f"Gemini החזיר שגיאה ({error.code}). נסו שוב בעוד רגע.")
 
+class DrawingRecognition(BaseModel):
+    recognizedFood: str = Field(max_length=120)
+
+
+def recognize_drawing_reply(request: dict) -> dict:
+    request_id = request["id"]
+
+    if gemini_setting("GEMINI_DRAWING_DEV") != "1":
+        return {"id": request_id, "error": "זיהוי הציור לא הופעל בעותק הזה."}
+
+    api_key = gemini_setting("GEMINI_API_KEY")
+    if not api_key:
+        return {"id": request_id, "error": "חסרה הגדרת GEMINI_API_KEY."}
+
+    try:
+        image = request.get("imageBase64", "")
+        if (
+            not isinstance(image, str)
+            or not image.startswith("data:image/png;base64,")
+            or len(image) > 8_000_000
+        ):
+            raise ValueError("Invalid drawing")
+
+        png = base64.b64decode(image.split(",", 1)[1], validate=True)
+        if not png.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError("Invalid PNG")
+
+        with genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=25_000,
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
+        ) as client:
+            response = client.models.generate_content(
+                model=gemini_setting("GEMINI_MODEL") or DEFAULT_MODEL,
+                contents=[
+                    "זהה את המאכל בציור. החזר ב-recognizedFood שם קצר בעברית. "
+                    "אם הציור לא ברור או אינו מאכל, החזר מחרוזת ריקה.",
+                    types.Part.from_bytes(data=png, mime_type="image/png"),
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_json_schema=DrawingRecognition.model_json_schema(),
+                ),
+            )
+
+        result = DrawingRecognition.model_validate_json(response.text or "")
+        return {
+            "id": request_id,
+            "recognizedFood": result.recognizedFood.strip(),
+        }
+
+    except errors.APIError as error:
+        return {"id": request_id, "error": gemini_error_message(error)}
+    except (ValueError, binascii.Error, httpx.RequestError):
+        return {
+            "id": request_id,
+            "error": "לא הצלחנו לזהות את הציור. נסו שוב או כתבו את שם המאכל.",
+        }
 
 def generate_reply(request: dict) -> dict:
     request_id = request["id"]
+    if request.get("inputType") == "recognize-drawing":
+        return recognize_drawing_reply(request)
+
     if request.get("inputType") == "voice":
         audio = request.get("audio")
 
