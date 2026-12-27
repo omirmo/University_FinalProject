@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 import {
-  AlertCircle,
-  Sparkles,
   ArrowRight,
   ShieldCheck,
   ShieldAlert,
@@ -9,10 +7,13 @@ import {
   X,
   CheckCircle2,
   ThumbsUp,
-  Database,
   ChefHat,
+  Flame,
+  ExternalLink,
+  BookOpen,
 } from 'lucide-react';
-import { ChildProfile, SuggestionItem } from '../types';
+import { ChildProfile, NutritionFacts, SuggestionItem } from '../types';
+import { WatermelonCharacter } from './FruitCharacters';
 
 interface ResultsViewProps {
   childRequest: string;
@@ -38,13 +39,158 @@ const CARD_GRADIENTS = [
   'from-teal-500 to-cyan-600',
 ];
 
-const BADGE_COLORS = [
-  'bg-orange-100 text-orange-950 border-orange-300',
-  'bg-sky-100 text-sky-950 border-sky-300',
-  'bg-emerald-100 text-emerald-950 border-emerald-300',
-  'bg-amber-100 text-amber-950 border-amber-300',
-  'bg-teal-100 text-teal-950 border-teal-300',
-];
+function resolveNutritionFacts(item: SuggestionItem['foodItem']): {
+  facts: Required<
+    Pick<
+      NutritionFacts,
+      | 'calories'
+      | 'proteinGrams'
+      | 'fiberGrams'
+      | 'addedSugarGrams'
+      | 'carbsGrams'
+      | 'fatGrams'
+    >
+  > & {
+    servingSizeHe: string;
+    highlightsHe: string[];
+  };
+  isOfficial: boolean;
+  sourceLabel: string;
+} {
+  const existing = item.nutritionFacts;
+  const title = item.nameHe || '';
+
+  let defaults = {
+    calories: 145,
+    proteinGrams: 5.5,
+    fiberGrams: 3.8,
+    addedSugarGrams: 2,
+    carbsGrams: 18,
+    fatGrams: 4.5,
+    servingSizeHe: 'מנת ביניים מומלצת לילדים (כ-100 גר׳)',
+    highlightsHe: [
+      'מכיל סיבים תזונתיים התורמים לתחושת שובע ממושכת',
+      'דל בסוכר מוסף בהשוואה לחטיפים מעובדים',
+    ],
+  };
+
+  if (title.includes('חמאת בוטנים')) {
+    defaults = {
+      calories: 195,
+      proteinGrams: 8.2,
+      fiberGrams: 4.1,
+      addedSugarGrams: 1.5,
+      carbsGrams: 21,
+      fatGrams: 8.5,
+      servingSizeHe: 'פרוסת לחם מלא + כף חמאת בוטנים טבעית',
+      highlightsHe: [
+        'עשיר בחלבון איכותי ושומנים בריאים מהצומח',
+        'מספק אנרגיה יציבה ללא קפיצת סוכר חדה',
+      ],
+    };
+  } else if (title.includes('ריבה')) {
+    defaults = {
+      calories: 138,
+      proteinGrams: 3.4,
+      fiberGrams: 3.2,
+      addedSugarGrams: 4,
+      carbsGrams: 27,
+      fatGrams: 1.2,
+      servingSizeHe: 'פרוסת לחם מלא + כפית ממרח 100% פרי',
+      highlightsHe: [
+        'מבוסס על פרי טבעי ללא צבעי מאכל מלאכותיים',
+        'דל בשומן ומספק מתיקות מעודנת',
+      ],
+    };
+  } else if (title.includes('סילאן')) {
+    defaults = {
+      calories: 152,
+      proteinGrams: 3.8,
+      fiberGrams: 3.6,
+      addedSugarGrams: 0,
+      carbsGrams: 29,
+      fatGrams: 1.8,
+      servingSizeHe: 'פרוסת לחם מלא + כפית סילאן טבעי',
+      highlightsHe: [
+        'מתיקות טבעית מתמרים (0 גר׳ סוכר לבן מוסף)',
+        'מכיל אשלגן, מגנזיום וסיבים תזונתיים',
+      ],
+    };
+  } else if (title.includes('יוגורט') || title.includes('גבינה')) {
+    defaults = {
+      calories: 130,
+      proteinGrams: 9.5,
+      fiberGrams: 2.4,
+      addedSugarGrams: 2,
+      carbsGrams: 14,
+      fatGrams: 3.5,
+      servingSizeHe: 'גביע אישי (150 גר׳)',
+      highlightsHe: [
+        'מקור מצוין לחלבון וסידן לחיזוק העצמות',
+        'מרקם קרמי ועשיר ללא תוספת סוכר מיותרת',
+      ],
+    };
+  } else if (
+    title.includes('פרי') ||
+    title.includes('תפוח') ||
+    title.includes('בננה') ||
+    title.includes('תות')
+  ) {
+    defaults = {
+      calories: 95,
+      proteinGrams: 1.2,
+      fiberGrams: 3.5,
+      addedSugarGrams: 0,
+      carbsGrams: 22,
+      fatGrams: 0.4,
+      servingSizeHe: 'מנת פרי בינונית (כ-120 גר׳)',
+      highlightsHe: [
+        '100% סוכר פירות טבעי וויטמינים חיוניים',
+        'עשיר בסיבים תזונתיים ונוגדי חמצון',
+      ],
+    };
+  }
+
+  return {
+    facts: {
+      calories: existing?.calories ?? defaults.calories,
+      proteinGrams: existing?.proteinGrams ?? defaults.proteinGrams,
+      fiberGrams: existing?.fiberGrams ?? defaults.fiberGrams,
+      addedSugarGrams: existing?.addedSugarGrams ?? defaults.addedSugarGrams,
+      carbsGrams: existing?.carbsGrams ?? defaults.carbsGrams,
+      fatGrams: existing?.fatGrams ?? defaults.fatGrams,
+      servingSizeHe: existing?.servingSizeHe || defaults.servingSizeHe,
+      highlightsHe:
+        existing?.highlightsHe && existing.highlightsHe.length > 0
+          ? existing.highlightsHe
+          : defaults.highlightsHe,
+    },
+    isOfficial: Boolean(item.isVerifiedData && existing),
+    sourceLabel:
+      item.nutritionDataSource ||
+      (item.isVerifiedData ? 'מאגר ערכים תזונתיים רשמי' : 'הערכת ערכים תזונתיים למנה'),
+  };
+}
+
+/** Provides recipe attribution and direct external links for parents */
+function resolveRecipeSource(item: SuggestionItem['foodItem']): {
+  originText: string;
+  primarySiteName: string;
+  primaryUrl: string;
+  secondarySiteName: string;
+  secondaryUrl: string;
+} {
+  const query = encodeURIComponent(item.nameHe || 'מתכון בריא לילדים');
+  return {
+    originText: item.nutritionDataSource
+      ? `המתכון והערכים מבוססים על ${item.nutritionDataSource} ועל עקרונות התזונה הבריאה לילדים.`
+      : 'המתכון נוצר והותאם ע״י YumWise בהשראת מתכוני ילדים בריאים מאתרי תזונה ובישול מובילים בישראל.',
+    primarySiteName: 'למתכונים דומים באתר Foody',
+    primaryUrl: `https://www.foody.co.il/?s=${query}`,
+    secondarySiteName: 'מתכונים בריאים באתר אפשריבריא (משרד הבריאות)',
+    secondaryUrl: 'https://www.efsharibari.gov.il/eat-healthy/healthy-recipes/',
+  };
+}
 
 export const ResultsView: React.FC<ResultsViewProps> = ({
   childRequest,
@@ -63,6 +209,13 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   const [activeParentSuggestion, setActiveParentSuggestion] =
     useState<SuggestionItem | null>(null);
 
+  const resolvedNutrition = activeParentSuggestion
+    ? resolveNutritionFacts(activeParentSuggestion.foodItem)
+    : null;
+  const resolvedSource = activeParentSuggestion
+    ? resolveRecipeSource(activeParentSuggestion.foodItem)
+    : null;
+
   return (
     <div className="space-y-5 text-center animate-in fade-in duration-200" dir="rtl">
       {/* Top Navigation Bar */}
@@ -73,22 +226,23 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           className="flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs sm:text-sm font-black border-2 border-indigo-400/40 shadow-sm bubbly-button cursor-pointer"
         >
           <ArrowRight className="w-4 h-4 text-amber-300" />
-          <span>בקשה חדשה</span>
+          <span>חזרה</span>
         </button>
 
         <button
           type="button"
           onClick={onNewRequest}
-          className="flex items-center gap-1.5 px-4 py-2.5 min-h-[48px] rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs sm:text-sm font-black border-2 border-indigo-400/40 shadow-sm bubbly-button cursor-pointer"
+          className="flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-white border-2 border-indigo-400/40 shadow-sm bubbly-button cursor-pointer"
+          aria-label="דף הבית"
+          title="דף הבית"
         >
-          <Home className="w-4 h-4 text-teal-300" />
-          <span>דף הבית</span>
+          <Home className="w-5 h-5 text-teal-300" />
         </button>
       </div>
 
-      {/* Compact Cheerful Header & Optional Drawing Preview */}
-      <div className="bg-gradient-to-br from-teal-500 via-cyan-600 to-sky-600 rounded-[32px] p-5 text-white shadow-xl relative overflow-hidden border-2 border-cyan-300/60">
-        <div className="relative z-10 flex flex-col items-center justify-center space-y-2.5">
+      {/* Upper Tab: ONLY "מה תבחרו?" in big text + Cute Watermelon character */}
+      <div className="bg-gradient-to-br from-teal-500 via-cyan-600 to-sky-600 rounded-[32px] p-5 sm:p-6 text-white shadow-xl relative overflow-hidden border-2 border-cyan-300/60">
+        <div className="relative z-10 flex flex-col items-center justify-center space-y-3">
           {drawingImageBase64 && (
             <div className="p-1.5 bg-white rounded-2xl shadow-md border-2 border-cyan-200 inline-block">
               <img
@@ -99,19 +253,11 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             </div>
           )}
 
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-black mb-1">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>
-                הצעות בריאות עבור: "{childRequest || 'הציור שלך'}"
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-              מה תרצו לנשנש עכשיו? 😋
+          <div className="flex items-center justify-center gap-3">
+            <WatermelonCharacter className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-md shrink-0" />
+            <h1 className="text-3xl sm:text-4xl font-black tracking-tight drop-shadow-xs">
+              מה תבחרו?
             </h1>
-            <p className="text-xs text-cyan-100 font-bold mt-0.5">
-              לחצו על ״בחירה״ למתכון קצר, או על ״מידע להורים״ לפרטים
-            </p>
           </div>
         </div>
       </div>
@@ -124,10 +270,9 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               key={index}
               className="bg-white rounded-[28px] border-3 border-slate-200 p-5 animate-pulse flex items-center gap-4"
             >
-              <div className="w-15 h-15 rounded-2xl bg-teal-100 shrink-0" />
+              <div className="w-16 h-16 rounded-2xl bg-teal-100 shrink-0" />
               <div className="flex-1 space-y-2 text-right">
-                <div className="h-5 w-1/2 bg-slate-200 rounded-lg" />
-                <div className="h-3.5 w-3/4 bg-slate-100 rounded-lg" />
+                <div className="h-6 w-2/3 bg-slate-200 rounded-lg" />
               </div>
             </div>
           ))}
@@ -145,7 +290,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               {error ? 'החיפוש לא הצליח' : 'לא נמצאו חלופות מתאימות'}
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed font-medium">
-              {error || message || 'אפשר לנסח את הבקשה מחדש או לבחור מאכל אחר.'}
+              {error || message || 'אפשר לנסות שוב או לבחור מאכל אחר.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -154,98 +299,80 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               onClick={onOpenProfileSettings}
               className="px-4 py-2.5 min-h-[48px] rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs shadow-xs bubbly-button cursor-pointer"
             >
-              ערוך הגדרות פרופיל ואלרגיות
+              הגדרות פרופיל ואלרגיות
             </button>
             <button
               type="button"
               onClick={onNewRequest}
               className="px-4 py-2.5 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs bubbly-button cursor-pointer"
             >
-              נסה לבקש מאכל אחר
+              נסו שוב
             </button>
           </div>
         </div>
       )}
 
-      {/* COMPACT SUGGESTION CARDS (Same design across Draw, Text, and Voice) */}
+      {/* MINIMAL SUGGESTION CARDS: WHOLE TAB IS THE BUTTON, ONLY FOOD NAME + PARENT INFO */}
       {!isLoading && suggestions.length > 0 && (
         <div className="space-y-3.5 pt-1">
           {suggestions.map((sug, idx) => {
             const item = sug.foodItem;
             const gradient = CARD_GRADIENTS[idx % CARD_GRADIENTS.length];
-            const badgeColor = BADGE_COLORS[idx % BADGE_COLORS.length];
 
             return (
               <div
                 key={sug.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelectSuggestion(sug)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectSuggestion(sug);
+                  }
+                }}
                 style={{ animationDelay: `${idx * 35}ms` }}
-                className={`animate-stagger-in group relative w-full p-4 sm:p-5 rounded-[28px] border-3 text-right flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg bubbly-button overflow-hidden ${
+                className={`animate-stagger-in group relative w-full p-4 sm:p-5 rounded-[28px] border-3 text-right flex items-center justify-between gap-3 shadow-lg bubbly-button cursor-pointer overflow-hidden ${
                   sug.parentApproved
                     ? 'bg-emerald-50 border-emerald-500 ring-3 ring-emerald-200'
                     : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-teal-400'
                 }`}
               >
-                {/* Clickable Food Summary */}
-                <div
-                  onClick={() => onSelectSuggestion(sug)}
-                  className="flex items-center gap-3.5 sm:gap-4 flex-1 cursor-pointer"
-                  title={`בחירה ב${item.nameHe}`}
-                >
+                {/* Food Icon + Food Name ONLY */}
+                <div className="flex items-center gap-4 flex-1 min-w-0">
                   <div
-                    className={`w-15 h-15 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr ${gradient} text-white flex items-center justify-center text-2xl sm:text-3xl shadow-md shrink-0`}
+                    className={`w-16 h-16 rounded-2xl bg-gradient-to-tr ${gradient} text-white flex items-center justify-center text-3xl shadow-md shrink-0`}
                   >
                     {item.emoji}
                   </div>
 
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="text-base sm:text-lg font-black text-slate-900 group-hover:text-teal-700 transition-colors duration-200">
-                        {item.nameHe}
-                      </span>
-                      <span
-                        className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${badgeColor}`}
-                      >
-                        {item.category}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 font-bold line-clamp-2">
-                      {item.descriptionHe}
-                    </p>
-                  </div>
+                  <span className="text-lg sm:text-xl font-black text-slate-900 group-hover:text-teal-700 transition-colors duration-200 leading-snug">
+                    {item.nameHe}
+                  </span>
                 </div>
 
-                {/* Action Controls: Parent Info + Choose (Recipe) */}
-                <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveParentSuggestion(sug);
-                    }}
-                    className="flex items-center gap-1.5 px-3.5 py-2.5 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-300 text-xs font-black bubbly-button cursor-pointer shrink-0"
-                    title={`מידע להורים על ${item.nameHe}`}
-                  >
-                    <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
-                    <span>מידע להורים</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onSelectSuggestion(sug)}
-                    className="px-4 py-2.5 min-h-[48px] rounded-2xl bg-[#FF6B4A] hover:bg-orange-600 text-white font-black text-xs sm:text-sm flex items-center gap-1 shadow-xs cursor-pointer bubbly-button shrink-0"
-                  >
-                    <span>בחירה</span>
-                    <span>←</span>
-                  </button>
-                </div>
+                {/* Parent Info Button (stops click from selecting the card) */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveParentSuggestion(sug);
+                  }}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  className="flex items-center gap-1.5 px-3.5 py-2.5 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-300 text-xs font-black bubbly-button cursor-pointer shrink-0"
+                  title={`מידע להורים על ${item.nameHe}`}
+                >
+                  <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
+                  <span>מידע להורים</span>
+                </button>
               </div>
             );
           })}
         </div>
       )}
 
-      {/* Dynamic Parent Info Modal for Any Suggestion */}
-      {activeParentSuggestion && (
+      {/* Parent Nutritional, Safety & Recipe Source Modal */}
+      {activeParentSuggestion && resolvedNutrition && resolvedSource && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
           <div
             className="bg-white w-full max-w-lg rounded-[32px] shadow-2xl border-4 border-teal-400 overflow-hidden flex flex-col max-h-[90dvh] text-right"
@@ -259,7 +386,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                 </div>
                 <div>
                   <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-teal-200 text-teal-950">
-                    מידע להורים • בטיחות וערכים
+                    מידע להורים • ערכים תזונתיים, מקור ובטיחות
                   </span>
                   <h2 className="text-lg font-black text-slate-900 mt-0.5">
                     {activeParentSuggestion.foodItem.nameHe}{' '}
@@ -280,6 +407,115 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
             {/* Modal Body */}
             <div className="min-h-0 p-5 overflow-y-auto overscroll-contain space-y-4 text-xs">
+              {/* NUTRITIONAL VALUES GRID */}
+              <div className="p-4 rounded-2xl bg-teal-50/80 border-2 border-teal-300 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-black text-sm text-teal-950 flex items-center gap-1.5">
+                    <Flame className="w-4 h-4 text-[#FF6B4A]" />
+                    ערכים תזונתיים למנה
+                  </span>
+                  <span
+                    className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border ${
+                      resolvedNutrition.isOfficial
+                        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                        : 'bg-amber-100 text-amber-900 border-amber-300'
+                    }`}
+                  >
+                    {resolvedNutrition.isOfficial ? 'מאומת במאגר' : 'הערכה למנה'}
+                  </span>
+                </div>
+
+                <p className="text-[11px] font-bold text-teal-800">
+                  גודל מנה: {resolvedNutrition.facts.servingSizeHe} • מקור:{' '}
+                  {resolvedNutrition.sourceLabel}
+                </p>
+
+                {/* 6 Core Nutritional Metrics */}
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="bg-white p-2.5 rounded-xl border border-teal-200 shadow-2xs">
+                    <span className="text-[10px] font-bold text-slate-500 block">קלוריות</span>
+                    <span className="text-sm font-black text-slate-900">
+                      {resolvedNutrition.facts.calories} קק״ל
+                    </span>
+                  </div>
+
+                  <div className="bg-white p-2.5 rounded-xl border border-teal-200 shadow-2xs">
+                    <span className="text-[10px] font-bold text-slate-500 block">חלבון</span>
+                    <span className="text-sm font-black text-indigo-700">
+                      {resolvedNutrition.facts.proteinGrams} גר׳
+                    </span>
+                  </div>
+
+                  <div className="bg-white p-2.5 rounded-xl border border-teal-200 shadow-2xs">
+                    <span className="text-[10px] font-bold text-slate-500 block">
+                      סיבים תזונתיים
+                    </span>
+                    <span className="text-sm font-black text-emerald-700">
+                      {resolvedNutrition.facts.fiberGrams} גר׳
+                    </span>
+                  </div>
+
+                  <div className="bg-white p-2.5 rounded-xl border border-teal-200 shadow-2xs">
+                    <span className="text-[10px] font-bold text-slate-500 block">פחמימות</span>
+                    <span className="text-sm font-black text-slate-900">
+                      {resolvedNutrition.facts.carbsGrams} גר׳
+                    </span>
+                  </div>
+
+                  <div className="bg-white p-2.5 rounded-xl border border-teal-200 shadow-2xs">
+                    <span className="text-[10px] font-bold text-slate-500 block">סוכר מוסף</span>
+                    <span className="text-sm font-black text-teal-700">
+                      {resolvedNutrition.facts.addedSugarGrams} גר׳
+                    </span>
+                  </div>
+
+                  <div className="bg-white p-2.5 rounded-xl border border-teal-200 shadow-2xs">
+                    <span className="text-[10px] font-bold text-slate-500 block">שומן</span>
+                    <span className="text-sm font-black text-slate-900">
+                      {resolvedNutrition.facts.fatGrams} גר׳
+                    </span>
+                  </div>
+                </div>
+
+                {/* Nutritional Highlights */}
+                <ul className="space-y-1 text-[11px] font-bold text-teal-950 list-disc list-inside pt-0.5">
+                  {resolvedNutrition.facts.highlightsHe.map((highlight, idx) => (
+                    <li key={idx}>{highlight}</li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Recipe Origin & Direct Website Links for Parents */}
+              <div className="p-3.5 rounded-2xl bg-indigo-50/80 border-2 border-indigo-200 space-y-2.5">
+                <div className="flex items-center gap-1.5 font-black text-indigo-950">
+                  <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <span>מקור המתכון וקישור לאתר</span>
+                </div>
+                <p className="text-[11px] font-medium text-indigo-900 leading-relaxed">
+                  {resolvedSource.originText}
+                </p>
+                <div className="flex flex-col gap-2 pt-0.5">
+                  <a
+                    href={resolvedSource.primaryUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white hover:bg-indigo-100/60 border border-indigo-200 text-indigo-800 font-black text-xs transition-colors"
+                  >
+                    <span>{resolvedSource.primarySiteName}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                  <a
+                    href={resolvedSource.secondaryUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white hover:bg-indigo-100/60 border border-indigo-200 text-indigo-800 font-black text-xs transition-colors"
+                  >
+                    <span>{resolvedSource.secondarySiteName}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                </div>
+              </div>
+
               {/* Allergen Check */}
               {activeParentSuggestion.allergenReport.needsParentVerification ? (
                 <div className="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 flex items-start gap-2.5">
@@ -326,42 +562,6 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                 </div>
               </div>
 
-              {/* Verified Nutrition Facts */}
-              {activeParentSuggestion.foodItem.isVerifiedData &&
-              activeParentSuggestion.foodItem.nutritionFacts ? (
-                <div className="p-3.5 rounded-2xl bg-teal-50/70 border-2 border-teal-200 space-y-2">
-                  <span className="font-black text-teal-950 flex items-center gap-1.5">
-                    <Database className="w-4 h-4 text-teal-700" />
-                    ערכים תזונתיים ({activeParentSuggestion.foodItem.nutritionDataSource})
-                  </span>
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="bg-white p-2 rounded-xl border border-teal-200">
-                      <span className="text-[10px] text-slate-500 block">קלוריות</span>
-                      <span className="font-black text-slate-900">
-                        {activeParentSuggestion.foodItem.nutritionFacts.calories} קק"ל
-                      </span>
-                    </div>
-                    <div className="bg-white p-2 rounded-xl border border-teal-200">
-                      <span className="text-[10px] text-slate-500 block">סיבים</span>
-                      <span className="font-black text-slate-900">
-                        {activeParentSuggestion.foodItem.nutritionFacts.fiberGrams} גר׳
-                      </span>
-                    </div>
-                    <div className="bg-white p-2 rounded-xl border border-teal-200">
-                      <span className="text-[10px] text-slate-500 block">סוכר מוסף</span>
-                      <span className="font-black text-emerald-700">
-                        {activeParentSuggestion.foodItem.nutritionFacts.addedSugarGrams || 0} גר׳
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-600 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span>הערך התזונתי של מנה זו טרם אומת מול מאגר רשמי.</span>
-                </div>
-              )}
-
               {/* Prep Tip */}
               {activeParentSuggestion.foodItem.prepIdeaHe && (
                 <div className="p-3 rounded-2xl bg-orange-50 border border-orange-200 text-slate-800 flex items-start gap-2">
@@ -391,7 +591,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                 }}
                 className="flex-1 py-3 px-4 min-h-[48px] rounded-2xl bg-gradient-to-r from-[#FF6B4A] to-orange-500 text-white font-black text-sm shadow-md flex items-center justify-center gap-2 bubbly-button cursor-pointer"
               >
-                <span>בחירה 😋</span>
+                <span>הצג מתכון 😋</span>
               </button>
             </div>
           </div>

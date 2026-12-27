@@ -11,11 +11,14 @@ import { PrototypeInfoModal } from './components/PrototypeInfoModal';
 import { ChildInputCanvas } from './components/ChildInputCanvas';
 import { ChildInputText } from './components/ChildInputText';
 import { ChildInputVoice } from './components/ChildInputVoice';
-import { RequestConfirmationModal } from './components/RequestConfirmationModal';
 import { ResultsView } from './components/ResultsView';
 import { RecipeScreen } from './components/RecipeScreen';
+import {
+  RedAppleCharacter,
+  WinkingOrangeCharacter,
+} from './components/FruitCharacters';
 import { DEMO_PROFILES } from './data/foodCatalog';
-import { ChildProfile, FoodRequestState, SuggestionItem } from './types';
+import { ChildProfile, SuggestionItem } from './types';
 import {
   fetchAlternativesApi,
   subscribeToSttAvailability,
@@ -26,7 +29,7 @@ import {
 const AvocadoChefMascot: React.FC = () => (
   <svg
     viewBox="0 0 120 130"
-    className="w-24 h-26 sm:w-28 sm:h-30 mx-auto drop-shadow-md select-none"
+    className="w-24 h-26 sm:w-28 sm:h-30 drop-shadow-md select-none"
     aria-hidden="true"
   >
     <path
@@ -100,10 +103,6 @@ export default function App() {
   const [lastDrawingImage, setLastDrawingImage] = useState<string | null>(null);
   const [isRecognizingDrawing, setIsRecognizingDrawing] = useState(false);
 
-  // Input Processing State
-  const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
-  const [requestState, setRequestState] = useState<FoodRequestState | null>(null);
-
   // Results & Selected Recipe State
   const [isGeneratingResults, setIsGeneratingResults] = useState(false);
   const [suggestions, setSuggestions] = useState<SuggestionItem[] | null>(null);
@@ -139,8 +138,6 @@ export default function App() {
     setIsGeneratingResults(false);
     setSuggestions(null);
     setSelectedRecipeSuggestion(null);
-    setRequestState(null);
-    setIsConfirmationOpen(false);
     setActiveMode('child');
     setChildScreen('home');
     setLastDrawingImage(null);
@@ -161,13 +158,12 @@ export default function App() {
     setLastDrawingImage(null);
   };
 
-  // Generate coordinated suggestions for any recognized/confirmed food string
+  // Generate coordinated suggestions directly without any confirmation popup
   const generateSuggestionsForFood = async (
     foodQuery: string,
     drawingBase64?: string | null
   ) => {
     const version = ++requestVersion.current;
-    setIsConfirmationOpen(false);
     setSelectedRecipeSuggestion(null);
     setIsGeneratingResults(true);
     setResultMessage(undefined);
@@ -201,16 +197,15 @@ export default function App() {
     }
   };
 
-  // Handle Drawing Submission -> Recognize what was drawn & generate coordinated swaps
+  // Drawing submission -> goes straight to suggestions (never opens a text box)
   const handleSubmitDrawing = async (base64Png: string) => {
-    setIsConfirmationOpen(false);
     setLastDrawingImage(base64Png);
     setIsRecognizingDrawing(true);
 
     let recognizedFood = '';
 
     try {
-      recognizedFood = await recognizeDrawingApi(base64Png);
+      recognizedFood = (await recognizeDrawingApi(base64Png))?.trim() || '';
     } catch (error) {
       window.alert(
         error instanceof Error ? error.message : 'זיהוי הציור נכשל.'
@@ -219,40 +214,14 @@ export default function App() {
       setIsRecognizingDrawing(false);
     }
 
-    setRequestState({
-      inputType: 'draw',
-      rawInput: recognizedFood,
-      confirmedText: recognizedFood,
-      parentNote,
-      drawingImageBase64: base64Png,
-    });
-
-    setIsConfirmationOpen(true);
+    // Go straight to suggestions using the recognized drawing (or a safe snack fallback)
+    await generateSuggestionsForFood(recognizedFood || 'חטיף מתוק', base64Png);
   };
 
-  // Handle Text Submission
+  // Text / Voice submission -> goes straight to suggestions (no confirmation modal)
   const handleSubmitText = (text: string) => {
     setLastDrawingImage(null);
-    setRequestState({
-      inputType: 'text',
-      rawInput: text,
-      parentNote,
-      confirmedText: text,
-    });
-    setIsConfirmationOpen(true);
-  };
-
-  // Confirm request (from Text or Draw fallback) and generate coordinated alternatives
-  const handleConfirmAndGenerate = async (
-    confirmedText: string,
-    updatedParentNote?: string
-  ) => {
-    if (updatedParentNote !== undefined) {
-      setParentNote(updatedParentNote);
-    }
-    const drawingImg =
-      requestState?.inputType === 'draw' ? requestState.drawingImageBase64 : null;
-    await generateSuggestionsForFood(confirmedText, drawingImg);
+    void generateSuggestionsForFood(text, null);
   };
 
   // Toggle Parent Approval on a Suggestion Card
@@ -293,7 +262,7 @@ export default function App() {
             onOpenInfoModal={() => setIsInfoModalOpen(true)}
           />
         ) : selectedRecipeSuggestion !== null ? (
-          /* VIEW 2: SHORT RECIPE SCREEN AFTER CLICKING "בחירה" */
+          /* VIEW 2: SHORT RECIPE SCREEN AFTER PICKING A SUGGESTION */
           <RecipeScreen
             suggestion={selectedRecipeSuggestion}
             childRequest={lastConfirmedRequest}
@@ -305,7 +274,7 @@ export default function App() {
             onGoHome={handleGoHome}
           />
         ) : suggestions !== null || isGeneratingResults ? (
-          /* VIEW 3: UNIFIED COMPACT SUGGESTIONS SCREEN (DRAW, TEXT, VOICE) */
+          /* VIEW 3: MINIMAL SUGGESTIONS SCREEN */
           <ResultsView
             childRequest={lastConfirmedRequest}
             drawingImageBase64={lastDrawingImage}
@@ -351,47 +320,42 @@ export default function App() {
             sttAvailable={sttAvailable}
           />
         ) : (
-          /* VIEW 5: FRONT PAGE - AVOCADO CHEF + VIBRANT YELLOW GREETING + 3 TACTILE BUTTONS */
+          /* VIEW 5: FRONT PAGE - CHARACTERS + VIBRANT YELLOW GREETING + 3 MINIMAL BUTTONS */
           <div className="space-y-5 text-center animate-in fade-in duration-200">
-            <div className="relative pt-12">
-              <div className="absolute top-0 inset-x-0 z-20 pointer-events-none">
+            <div className="relative pt-14">
+              {/* Mascot & Cute Fruit Characters perched above the yellow card */}
+              <div className="absolute top-0 inset-x-0 z-20 pointer-events-none flex items-end justify-center gap-3">
+                <WinkingOrangeCharacter className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-md -rotate-6 mb-1" />
                 <AvocadoChefMascot />
+                <RedAppleCharacter className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-md rotate-6 mb-1" />
               </div>
 
               <div className="bg-gradient-to-b from-[#FFE047] to-[#FFC815] rounded-[32px] pt-14 pb-6 px-6 text-slate-950 shadow-[0_6px_0_#d97706,0_14px_28px_rgba(0,0,0,0.35)] border-3 border-amber-200 relative overflow-hidden">
-                <div className="relative z-10 flex flex-col items-center justify-center space-y-1.5">
+                <div className="relative z-10 flex flex-col items-center justify-center space-y-1">
                   <span className="text-sm sm:text-base font-black text-slate-900/90">
                     היי {currentProfile.name}!
                   </span>
                   <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-950">
                     מה מתחשק לך לנשנש? 😋
                   </h1>
-                  <p className="text-xs sm:text-sm font-bold text-slate-900/80">
-                    בחרו איך לספר לנו!
-                  </p>
                 </div>
               </div>
             </div>
 
-            {/* THREE CHUNKY 3D BUTTONS: DRAW, SPEAK, WRITE */}
+            {/* THREE CHUNKY 3D BUTTONS: MINIMAL TEXT ONLY */}
             <div className="grid grid-cols-1 gap-4 pt-1">
               <button
                 type="button"
                 onClick={() => setChildScreen('draw')}
-                className="group relative w-full min-h-[88px] p-5 sm:p-6 rounded-[28px] bg-gradient-to-b from-[#FF7A59] to-[#F05228] hover:from-[#FF8566] hover:to-[#E0451B] text-white shadow-[0_6px_0_#9a3412,0_12px_20px_rgba(0,0,0,0.3)] flex items-center justify-between border-2 border-orange-300/70 bubbly-button cursor-pointer overflow-hidden"
+                className="group relative w-full min-h-[84px] p-5 sm:p-6 rounded-[28px] bg-gradient-to-b from-[#FF7A59] to-[#F05228] hover:from-[#FF8566] hover:to-[#E0451B] text-white shadow-[0_6px_0_#9a3412,0_12px_20px_rgba(0,0,0,0.3)] flex items-center justify-between border-2 border-orange-300/70 bubbly-button cursor-pointer overflow-hidden"
               >
                 <div className="flex items-center gap-4 text-right">
                   <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
                     🎨
                   </div>
-                  <div>
-                    <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
-                      לצייר
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold text-orange-100">
-                      ציור באצבע או בעכבר
-                    </span>
-                  </div>
+                  <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
+                    לצייר
+                  </span>
                 </div>
                 <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl font-black">
                   ←
@@ -401,20 +365,15 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setChildScreen('voice')}
-                className="group relative w-full min-h-[88px] p-5 sm:p-6 rounded-[28px] bg-gradient-to-b from-[#29A8FF] to-[#0284C7] hover:from-[#38B2FF] hover:to-[#0369A1] text-white shadow-[0_6px_0_#075985,0_12px_20px_rgba(0,0,0,0.3)] flex items-center justify-between border-2 border-sky-300/70 bubbly-button cursor-pointer overflow-hidden"
+                className="group relative w-full min-h-[84px] p-5 sm:p-6 rounded-[28px] bg-gradient-to-b from-[#29A8FF] to-[#0284C7] hover:from-[#38B2FF] hover:to-[#0369A1] text-white shadow-[0_6px_0_#075985,0_12px_20px_rgba(0,0,0,0.3)] flex items-center justify-between border-2 border-sky-300/70 bubbly-button cursor-pointer overflow-hidden"
               >
                 <div className="flex items-center gap-4 text-right">
                   <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
                     🎙️
                   </div>
-                  <div>
-                    <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
-                      לדבר
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold text-sky-100">
-                      הקלטה קולית חופשית
-                    </span>
-                  </div>
+                  <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
+                    לדבר
+                  </span>
                 </div>
                 <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl font-black">
                   ←
@@ -424,20 +383,15 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setChildScreen('text')}
-                className="group relative w-full min-h-[88px] p-5 sm:p-6 rounded-[28px] bg-gradient-to-b from-[#22C55E] to-[#059669] hover:from-[#34D399] hover:to-[#047857] text-white shadow-[0_6px_0_#065F46,0_12px_20px_rgba(0,0,0,0.3)] flex items-center justify-between border-2 border-emerald-300/70 bubbly-button cursor-pointer overflow-hidden"
+                className="group relative w-full min-h-[84px] p-5 sm:p-6 rounded-[28px] bg-gradient-to-b from-[#22C55E] to-[#059669] hover:from-[#34D399] hover:to-[#047857] text-white shadow-[0_6px_0_#065F46,0_12px_20px_rgba(0,0,0,0.3)] flex items-center justify-between border-2 border-emerald-300/70 bubbly-button cursor-pointer overflow-hidden"
               >
                 <div className="flex items-center gap-4 text-right">
                   <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-4xl shadow-inner group-hover:scale-105 transition-transform duration-200">
                     ✍️
                   </div>
-                  <div>
-                    <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
-                      לכתוב
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold text-emerald-100">
-                      הקלדה או בחירת תמונה
-                    </span>
-                  </div>
+                  <span className="block text-2xl sm:text-3xl font-black drop-shadow-xs">
+                    לכתוב
+                  </span>
                 </div>
                 <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl font-black">
                   ←
@@ -447,18 +401,6 @@ export default function App() {
           </div>
         )}
       </main>
-
-      {/* Confirmation & Edit Modal */}
-      {isConfirmationOpen && requestState && (
-        <RequestConfirmationModal
-          isOpen={isConfirmationOpen}
-          onClose={() => setIsConfirmationOpen(false)}
-          requestState={requestState}
-          currentProfile={currentProfile}
-          onConfirmAndGenerate={handleConfirmAndGenerate}
-          isLoading={isGeneratingResults}
-        />
-      )}
 
       {/* Simulated 4-digit Passcode Modal for Parents Section */}
       <ParentPasscodeModal
