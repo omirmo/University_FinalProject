@@ -3,10 +3,10 @@ import {
   RotateCcw,
   Trash2,
   Eraser,
-  Sparkles,
   Loader2,
   ArrowRight,
 } from 'lucide-react';
+import { PinkWormCharacter } from './FruitCharacters';
 
 interface ChildInputCanvasProps {
   onSubmitDrawing: (base64Png: string) => void;
@@ -26,9 +26,9 @@ const PALETTE = [
 ];
 
 const BRUSH_SIZES = [
-  { size: 5, label: 'דק' },
-  { size: 12, label: 'בינוני' },
-  { size: 22, label: 'עבה' },
+  { size: 5, dotClass: 'w-2 h-2' },
+  { size: 12, dotClass: 'w-3.5 h-3.5' },
+  { size: 22, dotClass: 'w-5 h-5' },
 ];
 
 export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
@@ -181,10 +181,8 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
         )}
 
         <div className="flex items-center gap-2">
-          <span className="text-2xl">🎨</span>
-          <h2 className="font-black text-lg sm:text-xl text-slate-900">
-            ציירו כאן!
-          </h2>
+          <PinkWormCharacter className="w-11 h-11 drop-shadow-xs" />
+          <h2 className="font-black text-xl text-slate-900">לצייר</h2>
         </div>
 
         <div className="flex items-center gap-2">
@@ -226,9 +224,8 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
         />
 
         {!hasDrawn && (
-          <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-slate-400 gap-2">
-            <span className="text-4xl">🖌️</span>
-            <span className="text-sm font-bold">ציירו מה שבא לכם</span>
+          <div className="absolute inset-0 pointer-events-none flex items-center justify-center text-slate-300">
+            <span className="text-5xl">🎨</span>
           </div>
         )}
       </div>
@@ -275,41 +272,36 @@ export const ChildInputCanvas: React.FC<ChildInputCanvasProps> = ({
           </button>
         </div>
 
-        {/* Brush Sizes */}
-        <div className="flex items-center justify-center gap-2.5">
+        {/* Visual Brush Sizes (Dots instead of words) */}
+        <div className="flex items-center justify-center gap-3">
           {BRUSH_SIZES.map((b) => (
             <button
               key={b.size}
               type="button"
               onClick={() => setCurrentSize(b.size)}
-              className={`px-4 py-2 min-h-[44px] rounded-xl text-xs font-black bubbly-button cursor-pointer ${
+              className={`w-12 h-11 rounded-xl flex items-center justify-center bubbly-button cursor-pointer ${
                 currentSize === b.size
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
+              aria-label={`גודל מכחול ${b.size}`}
             >
-              {b.label}
+              <span className={`${b.dotClass} rounded-full bg-current`} />
             </button>
           ))}
         </div>
 
-        {/* Big Coral CTA Button (60px+ height) */}
+        {/* Big Minimal Coral CTA Button */}
         <button
           type="button"
           onClick={handleSubmit}
           disabled={!hasDrawn || isLoading}
-          className="w-full min-h-[60px] py-4 px-5 rounded-2xl bg-gradient-to-r from-[#FF6B4A] to-orange-500 hover:from-orange-600 hover:to-[#FF6B4A] text-white font-black text-lg shadow-lg shadow-orange-200 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2 bubbly-button cursor-pointer"
+          className="w-full min-h-[60px] py-4 px-5 rounded-2xl bg-gradient-to-r from-[#FF6B4A] to-orange-500 hover:from-orange-600 hover:to-[#FF6B4A] text-white font-black text-xl shadow-lg shadow-orange-200 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2 bubbly-button cursor-pointer"
         >
           {isLoading ? (
-            <>
-              <Loader2 className="w-5 h-5 animate-spin" />
-              <span>בודק...</span>
-            </>
+            <Loader2 className="w-6 h-6 animate-spin" />
           ) : (
-            <>
-              <Sparkles className="w-5 h-5" />
-              <span>סיימתי לצייר! 🚀</span>
-            </>
+            <span>סיימתי</span>
           )}
         </button>
       </div>
