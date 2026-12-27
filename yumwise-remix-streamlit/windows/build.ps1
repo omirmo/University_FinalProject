@@ -16,12 +16,12 @@ Invoke-WebRequest -Uri "https://www.python.org/ftp/python/$pythonVersion/python-
 $expectedHash = "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159"
 if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expectedHash) { throw "Python runtime checksum mismatch." }
 Expand-Archive -LiteralPath $archive -DestinationPath $runtime
-@("python314.zip", ".", "Lib\site-packages", "import site") |
+@("python314.zip", ".", "..", "Lib\site-packages", "import site") |
     Set-Content -LiteralPath "$runtime/python314._pth" -Encoding Ascii
 & python -m pip install --disable-pip-version-check --only-binary=:all: --target "$runtime/Lib/site-packages" -r "$root/requirements.txt"
 if ($LASTEXITCODE -ne 0) { throw "Installing the Windows dependencies failed." }
 
-Copy-Item -LiteralPath "$root/app.py", "$root/README.md" -Destination $stage
+Copy-Item -LiteralPath "$root/app.py", "$root/stt_client.py", "$root/README.md" -Destination $stage
 Copy-Item -LiteralPath "$root/.streamlit/config.toml" -Destination "$stage/.streamlit"
 Copy-Item -LiteralPath "$root/frontend/dist" -Destination "$stage/frontend" -Recurse
 $compiler = Join-Path $env:WINDIR "Microsoft.NET/Framework64/v4.0.30319/csc.exe"

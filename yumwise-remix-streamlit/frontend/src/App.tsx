@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Header } from './components/Header';
 import { ParentAreaView } from './components/ParentAreaView';
 import { ParentPasscodeModal } from './components/ParentPasscodeModal';
@@ -19,7 +19,11 @@ import {
 } from './components/FruitCharacters';
 import { DEMO_PROFILES } from './data/foodCatalog';
 import { ChildProfile, SuggestionItem } from './types';
-import { fetchAlternativesApi } from './services/apiClient';
+import {
+  fetchAlternativesApi,
+  subscribeToSttAvailability,
+  recognizeDrawingApi,
+} from './services/apiClient';
 
 /** Cute Smiling Avocado Chef Mascot SVG */
 const AvocadoChefMascot: React.FC = () => (
@@ -85,6 +89,9 @@ const AvocadoChefMascot: React.FC = () => (
 );
 
 export default function App() {
+  const [sttAvailable, setSttAvailable] = useState(false);
+  useEffect(() => subscribeToSttAvailability(setSttAvailable), []);
+
   // Profiles and Settings State
   const [currentProfile, setCurrentProfile] = useState<ChildProfile>(DEMO_PROFILES[0]);
   const [suggestionCount, setSuggestionCount] = useState<number>(3);
@@ -196,34 +203,22 @@ export default function App() {
     setIsRecognizingDrawing(true);
 
     let recognizedFood = '';
-    try {
-      const response = await fetch('/api/recognize-drawing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageBase64: base64Png }),
-      });
 
-      if (response.ok) {
-        const data = await response.json();
-        recognizedFood = (
-          data.recognizedFood ||
-          data.food ||
-          data.text ||
-          data.label ||
-          ''
-        ).trim();
-      }
-    } catch {
-      recognizedFood = '';
+    try {
+      recognizedFood = (await recognizeDrawingApi(base64Png))?.trim() || '';
+    } catch (error) {
+      window.alert(
+        error instanceof Error ? error.message : 'זיהוי הציור נכשל.'
+      );
     } finally {
       setIsRecognizingDrawing(false);
     }
 
-    // Go straight to suggestions using the recognized drawing (or a safe snack fallback if offline)
+    // Go straight to suggestions using the recognized drawing (or a safe snack fallback)
     await generateSuggestionsForFood(recognizedFood || 'חטיף מתוק', base64Png);
   };
 
-  // Text submission -> goes straight to suggestions (no confirmation modal)
+  // Text / Voice submission -> goes straight to suggestions (no confirmation modal)
   const handleSubmitText = (text: string) => {
     setLastDrawingImage(null);
     void generateSuggestionsForFood(text, null);
@@ -321,6 +316,8 @@ export default function App() {
           <ChildInputVoice
             onBack={() => setChildScreen('home')}
             onSwitchToText={() => setChildScreen('text')}
+            onTranscription={handleSubmitText}
+            sttAvailable={sttAvailable}
           />
         ) : (
           /* VIEW 5: FRONT PAGE - CHARACTERS + VIBRANT YELLOW GREETING + 3 MINIMAL BUTTONS */

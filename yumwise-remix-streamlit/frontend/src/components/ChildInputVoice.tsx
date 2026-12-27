@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { transcribeAudioApi } from '../services/apiClient';
 import {
   Mic,
   Square,
@@ -11,6 +12,8 @@ import {
 interface ChildInputVoiceProps {
   onBack?: () => void;
   onSwitchToText?: () => void;
+  onTranscription: (text: string) => void;
+  sttAvailable: boolean;
 }
 
 type VoiceState = 'ready' | 'recording' | 'playback' | 'error';
@@ -18,12 +21,18 @@ type VoiceState = 'ready' | 'recording' | 'playback' | 'error';
 export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
   onBack,
   onSwitchToText,
+  onTranscription,
+  sttAvailable,
 }) => {
   const [voiceState, setVoiceState] = useState<VoiceState>('ready');
   const [recordingUrl, setRecordingUrl] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [audioLevel, setAudioLevel] = useState(0);
+
+  const [recordingBlob, setRecordingBlob] = useState<Blob | null>(null);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const transcriptionVersion = useRef(0);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -40,6 +49,7 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
 
   useEffect(() => {
     return () => {
+      transcriptionVersion.current += 1;
       cancelActiveRecorder();
       cleanupAudioStream();
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
@@ -70,6 +80,9 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
   };
 
   const startRecording = async () => {
+    transcriptionVersion.current += 1;
+    setRecordingBlob(null);
+    setIsTranscribing(false);
     setErrorMessage(null);
     setRecordingUrl('');
     audioChunksRef.current = [];
@@ -131,6 +144,7 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
           setErrorMessage('לא נקלט שמע. בואו ננסה שוב!');
           return;
         }
+        setRecordingBlob(audioBlob);
         setRecordingUrl(URL.createObjectURL(audioBlob));
         setVoiceState('playback');
       };
@@ -159,6 +173,9 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
   };
 
   const cancelRecording = () => {
+    transcriptionVersion.current += 1;
+    setRecordingBlob(null);
+    setIsTranscribing(false);
     if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current);
       timerIntervalRef.current = null;
@@ -171,6 +188,23 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
     setRecordingSeconds(0);
     setVoiceState('ready');
     setErrorMessage(null);
+  };
+
+  const handleTranscribe = async () => {
+    if (!recordingBlob || !sttAvailable || isTranscribing) return;
+    const version = ++transcriptionVersion.current;
+    setIsTranscribing(true);
+    setErrorMessage(null);
+    try {
+      const text = await transcribeAudioApi(recordingBlob);
+      if (version === transcriptionVersion.current) onTranscription(text);
+    } catch (error) {
+      if (version === transcriptionVersion.current) {
+        setErrorMessage(error instanceof Error ? error.message : 'לא הצלחנו לתמלל את ההקלטה.');
+      }
+    } finally {
+      if (version === transcriptionVersion.current) setIsTranscribing(false);
+    }
   };
 
   const formatTime = (seconds: number) => {
@@ -266,13 +300,20 @@ export const ChildInputVoice: React.FC<ChildInputVoiceProps> = ({
 
       {voiceState === 'playback' && (
         <div className="p-4 rounded-3xl bg-cyan-50/70 border-2 border-cyan-200 text-right space-y-3">
-          <p className="text-xs font-black text-cyan-950">אפשר להקשיב להקלטה. תמלול כבוי בגרסה זו.</p>
+          <p className="text-xs font-black text-cyan-950">אפשר להקשיב להקלטה לפני התמלול.</p>
           <audio className="w-full" controls src={recordingUrl} />
+          {!sttAvailable && <p className="text-sm font-bold text-amber-700">שירות התמלול אינו זמין כרגע. אפשר להמשיך בכתיבה.</p>}
+          {errorMessage && <p role="alert" className="text-sm font-bold text-rose-700">{errorMessage}</p>}
+          <button type="button" onClick={handleTranscribe}
+            disabled={!sttAvailable || isTranscribing || !recordingBlob}
+            className="w-full px-4 py-3 min-h-[48px] rounded-2xl bg-emerald-600 text-white font-black bubbly-button cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            {isTranscribing ? 'מתמללים את ההקלטה...' : 'תמלול ההקלטה'}
+          </button>
           <div className="flex items-center gap-2.5">
-            <button type="button" onClick={cancelRecording} className="px-4 py-3 min-h-[48px] rounded-2xl bg-white border-2 border-slate-200 text-xs font-black bubbly-button cursor-pointer">
+            <button type="button" onClick={cancelRecording} disabled={isTranscribing} className="px-4 py-3 min-h-[48px] rounded-2xl bg-white border-2 border-slate-200 text-xs font-black bubbly-button cursor-pointer">
               הקלטה מחדש
             </button>
-            <button type="button" onClick={onSwitchToText} className="px-4 py-3 min-h-[48px] rounded-2xl bg-teal-600 text-white text-xs font-black bubbly-button cursor-pointer">
+            <button type="button" onClick={onSwitchToText} disabled={isTranscribing} className="px-4 py-3 min-h-[48px] rounded-2xl bg-teal-600 text-white text-xs font-black bubbly-button cursor-pointer">
               מעבר לכתיבה
             </button>
           </div>

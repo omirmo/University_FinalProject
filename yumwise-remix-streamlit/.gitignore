@@ -1,7 +1,26 @@
+# Python
 .venv/
 __pycache__/
+*.pyc
+
+# Secrets
 .streamlit/secrets.toml
 .env
+.env.*
+!.env.example
 
+# Frontend
 frontend/node_modules/
 frontend/.vite/
+
+# AI models and caches
+.cache/
+.huggingface/
+models/
+*.safetensors
+ggml-*.bin
+
+# Temporary audio recordings
+temp_speech.wav
+temp_audio.*
+recordings/
